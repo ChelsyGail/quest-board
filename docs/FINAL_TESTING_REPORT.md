@@ -2,6 +2,8 @@
 
 **Date:** 2026-11-29
 **Branch:** `taha-classroom-release`
+**Tip SHA:** `cbb7b699fdd0b72c724beccf71ddf19c427ad830`
+**PR:** https://github.com/ChelsyGail/quest-board/pull/27 (open; not merged)
 **Scope:** Presentation-feedback features (names, password strength, claim instructions) + classroom release packaging on PR #27.
 **Architecture unchanged:** React/Vite frontend + FastAPI/MySQL backend.
 
