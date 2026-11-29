@@ -236,6 +236,7 @@ def to_reward_attributes(record: RewardRecord) -> RewardAttributes:
         owner_id=str(record.owner_id),
         name=record.name,
         description=record.description,
+        collection_instructions=record.collection_instructions,
         eligibility=EligibilityRuleAttributes(
             type=rule.type,
             threshold=rule.threshold,
@@ -261,6 +262,8 @@ def to_claim_resource(claim: ClaimRecord) -> ClaimResourceData:
             reward_id=str(claim.reward_id),
             user_id=str(claim.user_id),
             claimant_name=claim.claimant_name,
+            reward_name=claim.reward_name,
+            collection_instructions=claim.collection_instructions,
             points_spent=claim.points_spent,
             claimed_at=claim.claimed_at,
             available_points=claim.available_points,

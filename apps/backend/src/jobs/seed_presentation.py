@@ -45,7 +45,15 @@ class ApiClient:
     def __init__(self, base: str):
         self.base = base.rstrip("/")
 
-    def request(self, method: str, path: str, token: str | None = None, body=None, raw: bytes | None = None, content_type: str | None = None):
+    def request(
+        self,
+        method: str,
+        path: str,
+        token: str | None = None,
+        body=None,
+        raw: bytes | None = None,
+        content_type: str | None = None,
+    ):
         headers = {}
         data = None
         if token:
@@ -56,7 +64,9 @@ class ApiClient:
         elif body is not None:
             data = json.dumps(body).encode("utf-8")
             headers["Content-Type"] = "application/json"
-        req = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
+        req = urllib.request.Request(
+            self.base + path, data=data, headers=headers, method=method
+        )
         try:
             with urllib.request.urlopen(req) as resp:
                 raw_body = resp.read()
@@ -87,17 +97,33 @@ def require_presentation_database() -> None:
 
 
 def login(client: ApiClient, email: str, password: str) -> str:
-    status, doc = client.request("POST", "/auth/login", body={"email": email, "password": password})
+    status, doc = client.request(
+        "POST", "/auth/login", body={"email": email, "password": password}
+    )
     if status != 200:
         fail(f"login failed for {email}: {status} {doc}")
     return doc["data"]["attributes"]["access_token"]
 
 
-def register(client: ApiClient, name: str, email: str, password: str) -> None:
+def register(
+    client: ApiClient,
+    name: str,
+    email: str,
+    password: str,
+    *,
+    first_name: str,
+    last_name: str,
+) -> None:
     status, doc = client.request(
         "POST",
         "/users",
-        body={"name": name, "email": email, "password": password},
+        body={
+            "name": name,
+            "first_name": first_name,
+            "last_name": last_name,
+            "email": email,
+            "password": password,
+        },
     )
     if status in (200, 201):
         print(f"registered {email}")
@@ -145,7 +171,10 @@ def wipe_presentation_data() -> None:
 
     preserve = {"schema_migrations", "badges"}
     with open_connection(settings) as connection:
-        if connection.execute(text("SELECT DATABASE()")).scalar() != PRESENTATION_DATABASE:
+        if (
+            connection.execute(text("SELECT DATABASE()")).scalar()
+            != PRESENTATION_DATABASE
+        ):
             fail("connection is not on the presentation database")
         rows = connection.execute(text("SHOW TABLES")).fetchall()
         tables = []
@@ -161,12 +190,16 @@ def wipe_presentation_data() -> None:
             connection.execute(text(f"TRUNCATE TABLE `{table}`"))
         connection.execute(text("SET FOREIGN_KEY_CHECKS=1"))
         connection.commit()
-    print(f"wiped {len(tables)} tables in {PRESENTATION_DATABASE} (kept {sorted(preserve)})")
+    print(
+        f"wiped {len(tables)} tables in {PRESENTATION_DATABASE} (kept {sorted(preserve)})"
+    )
 
     media_dir = Path(
         os.environ.get(
             "PROOF_MEDIA_DIR",
-            str(Path(__file__).resolve().parents[2] / "var" / "proof-media-presentation"),
+            str(
+                Path(__file__).resolve().parents[2] / "var" / "proof-media-presentation"
+            ),
         )
     )
     if media_dir.exists():
@@ -178,32 +211,38 @@ def wipe_presentation_data() -> None:
         print(f"cleared {removed} files under {media_dir}")
 
 
-
 def seed(api_base: str, password: str) -> None:
     require_presentation_database()
     client = ApiClient(api_base)
 
     accounts = {
-        "student": ("Maya Chen", "maya.chen@aup.edu"),
-        "organiser": ("Jules Moreau", "jules.moreau@aup.edu"),
-        "moderator": ("Samira Haddad", "samira.haddad@aup.edu"),
-        "admin": ("Alex Rivera", "alex.rivera@aup.edu"),
+        "student": ("Maya Chen", "Maya", "Chen", "maya.chen@aup.edu"),
+        "organiser": ("Jules Moreau", "Jules", "Moreau", "jules.moreau@aup.edu"),
+        "moderator": ("Samira Haddad", "Samira", "Haddad", "samira.haddad@aup.edu"),
+        "admin": ("Alex Rivera", "Alex", "Rivera", "alex.rivera@aup.edu"),
     }
-    for _, (name, email) in accounts.items():
-        register(client, name, email, password)
+    for _, (name, first_name, last_name, email) in accounts.items():
+        register(
+            client,
+            name,
+            email,
+            password,
+            first_name=first_name,
+            last_name=last_name,
+        )
 
     elevate_roles(
         {
-            accounts["organiser"][1]: "student,organizer",
-            accounts["moderator"][1]: "student,moderator",
-            accounts["admin"][1]: "student,admin",
-            accounts["student"][1]: "student",
+            accounts["organiser"][3]: "student,organizer",
+            accounts["moderator"][3]: "student,moderator",
+            accounts["admin"][3]: "student,admin",
+            accounts["student"][3]: "student",
         }
     )
 
-    org = login(client, accounts["organiser"][1], password)
-    stu = login(client, accounts["student"][1], password)
-    mod = login(client, accounts["moderator"][1], password)
+    org = login(client, accounts["organiser"][3], password)
+    stu = login(client, accounts["student"][3], password)
+    mod = login(client, accounts["moderator"][3], password)
 
     def create_quest(fields: dict, publish: bool = True) -> str:
         status, doc = client.request("POST", "/quests", token=org, body=fields)
@@ -211,10 +250,14 @@ def seed(api_base: str, password: str) -> None:
             fail(f"create quest failed: {status} {doc}")
         item_id = str(doc["data"]["id"])
         if publish:
-            p_status, p_doc = client.request("POST", f"/items/{item_id}/publish", token=org)
+            p_status, p_doc = client.request(
+                "POST", f"/items/{item_id}/publish", token=org
+            )
             if p_status != 200:
                 fail(f"publish quest {item_id} failed: {p_status} {p_doc}")
-        print(f"quest {item_id}: {fields['title']} ({'published' if publish else 'draft'})")
+        print(
+            f"quest {item_id}: {fields['title']} ({'published' if publish else 'draft'})"
+        )
         return item_id
 
     def create_event(fields: dict) -> str:
@@ -329,6 +372,7 @@ def seed(api_base: str, password: str) -> None:
         {
             "name": "Campus Café Voucher",
             "description": "A complimentary drink at the campus café.",
+            "collection_instructions": "Show your claim confirmation at the campus café till during opening hours.",
             "point_cost": 15,
             "eligibility": {"type": "approved_quests", "threshold": 1},
         },
@@ -354,7 +398,9 @@ def seed(api_base: str, password: str) -> None:
         print(f"reward {doc['data']['id']}: {reward['name']}")
 
     # Completed journey on Library Quiet Hours (reject → resubmit → approve → claim)
-    status, doc = client.request("POST", f"/items/{library_id}/join", token=stu, body={})
+    status, doc = client.request(
+        "POST", f"/items/{library_id}/join", token=stu, body={}
+    )
     if status != 201:
         fail(f"join library quest failed: {status} {doc}")
     part_id = str(doc["data"]["id"])
@@ -387,7 +433,9 @@ def seed(api_base: str, password: str) -> None:
         "POST",
         f"/moderation/submissions/{submission_id}/reject",
         token=mod,
-        body={"feedback": "Please include the quiet-hours sign in the photo and mention the time you visited."},
+        body={
+            "feedback": "Please include the quiet-hours sign in the photo and mention the time you visited."
+        },
     )
     if status != 201:
         fail(f"reject failed: {status} {doc}")
@@ -448,21 +496,27 @@ def seed(api_base: str, password: str) -> None:
 
     # Claim café voucher
     cafe_id = reward_ids[0]
-    status, doc = client.request("POST", f"/rewards/{cafe_id}/claims", token=stu, body={})
+    status, doc = client.request(
+        "POST", f"/rewards/{cafe_id}/claims", token=stu, body={}
+    )
     if status != 201:
         fail(f"claim failed: {status} {doc}")
     print(f"claimed reward {cafe_id}")
 
     # RSVP to open mic for My Quests/calendar variety
     # Find open mic by listing — we know it was created; get from org items or student catalogue
-    status, doc = client.request("GET", "/items?page=1&page_size=20&q=Open%20Mic", token=stu)
+    status, doc = client.request(
+        "GET", "/items?page=1&page_size=20&q=Open%20Mic", token=stu
+    )
     if status == 200 and doc.get("data"):
         event_id = str(doc["data"][0]["id"])
         client.request("POST", f"/items/{event_id}/join", token=stu, body={})
         print(f"RSVP event {event_id}")
 
     # One pending submission for moderator queue screenshot (Welcome Desk — text only)
-    status, doc = client.request("POST", f"/items/{welcome_id}/join", token=stu, body={})
+    status, doc = client.request(
+        "POST", f"/items/{welcome_id}/join", token=stu, body={}
+    )
     # Student already has many joins — create a second student? Welcome might work with same student.
     # If already at capacity of story, use photo walk instead with a second account... keep simple:
     # Use photo walk as pending for queue.
@@ -473,13 +527,20 @@ def seed(api_base: str, password: str) -> None:
             "POST",
             f"/participations/{part_w}/submissions",
             token=stu,
-            body={"text": "Covered the 10:00–11:00 welcome desk shift.", "media_ids": []},
+            body={
+                "text": "Covered the 10:00–11:00 welcome desk shift.",
+                "media_ids": [],
+            },
         )
         if status == 201:
-            print(f"pending proof ready for moderator review (Welcome Desk), submission {doc['data']['id']}")
+            print(
+                f"pending proof ready for moderator review (Welcome Desk), submission {doc['data']['id']}"
+            )
 
     # Greenhouse left unused for live demo
-    print(f"fresh live-demo quest ready (unjoined): {greenhouse_id} Greenhouse Plant Care")
+    print(
+        f"fresh live-demo quest ready (unjoined): {greenhouse_id} Greenhouse Plant Care"
+    )
     print("seed_presentation: done")
 
 

@@ -1,0 +1,59 @@
+=== QuestBoard classroom demo — start ===
+Repo:     /Users/mohamedtahakhorchani/Documents/quest-board
+Database: questboard_presentation @ 127.0.0.1:3306
+API bind: http://127.0.0.1:8010/  (loopback only)
+Media:    /Users/mohamedtahakhorchani/Documents/quest-board/apps/backend/var/proof-media-presentation
+
+NOTE: No stable tunnel is configured on this Mac.
+      DEMO_CLOUDFLARED_CONFIG / DEMO_TUNNEL_HOSTNAME are empty; ngrok reserved domain not set.
+      Quick tunnels (*.trycloudflare.com) change every start and are NOT stable.
+      One-time setup for a fixed API hostname (free Cloudflare named tunnel OR ngrok reserved
+      domain you already own) — see DEMO_START.md. Nothing was purchased from this script.
+
+Docker MySQL publish map:
+  3306/tcp -> 127.0.0.1:3306
+Host listeners on TCP 3306:
+  COMMAND     PID                 USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+  com.docke 10508 mohamedtahakhorchani  123u  IPv4 0x9d6f537a5906712f      0t0  TCP 127.0.0.1:3306 (LISTEN)
+OK: MySQL Docker publish is loopback-only.
+Schema OK — 23 migrations recorded; core tables present (no create/wipe performed).
+MySQL OK — questboard_presentation. Data and uploads are preserved (no seed/wipe on start).
+API already healthy (pid 15380).
+caffeinate already tracked (pid 15401).
+Public /health failed for reused tunnel https://undertaken-demands-measure-magnet.trycloudflare.com — restarting tunnel only…
+Stopped tunnel (pid 22634).
+Starting Cloudflare quick tunnel (hostname changes every start — NOT stable)…
+Verifying public HTTPS /health for https://adapted-sit-beach-flux.trycloudflare.com …
+Public /health: OK
+
+=== Demo backend is up ===
+Local API:   http://127.0.0.1:8010/health
+Public API:  https://adapted-sit-beach-flux.trycloudflare.com
+Public /health: OK
+MySQL:       127.0.0.1:3306 / questboard_presentation  (not tunneled)
+Uploads:     /Users/mohamedtahakhorchani/Documents/quest-board/apps/backend/var/proof-media-presentation
+PID file:    /Users/mohamedtahakhorchani/Documents/quest-board/var/demo-run/demo.pids
+Logs:        /Users/mohamedtahakhorchani/Documents/quest-board/var/demo-run/
+
+Sites frontend must call this public API origin (no path suffix):
+  VITE_API_BASE_URL=https://adapted-sit-beach-flux.trycloudflare.com
+
+WARNING: quick tunnel URL is NOT stable (*.trycloudflare.com changes).
+WARNING: API URL CHANGED since last start.
+  previous: https://undertaken-demands-measure-magnet.trycloudflare.com
+  current:  https://adapted-sit-beach-flux.trycloudflare.com
+ACTION REQUIRED: rebuild and re-publish the Sites frontend with the new VITE_API_BASE_URL.
+                 Old Sites builds will keep calling https://undertaken-demands-measure-magnet.trycloudflare.com.
+QR CODE: leave the QR unchanged if it already points at the ChatGPT Sites frontend URL
+         and that Sites URL did not change — only the baked-in API origin needs rebuilding.
+Tip: configure a Cloudflare named tunnel or ngrok reserved domain for a fixed hostname.
+Published Sites (https://questboard.tahakhorchani.chatgpt.site) appears to call: https://undertaken-demands-measure-magnet.trycloudflare.com
+WARNING: Sites still points at a different API host.
+         Do NOT tell students the public site works until you rebuild+re-upload dist.
+
+Did NOT start the React DEV server (Sites hosts the production UI).
+Check: bash scripts/check-demo.sh
+Stop:  bash scripts/stop-demo.sh   or double-click Stop QuestBoard.command
+
+SUCCESS (laptop): local API + tunnel health OK.
+VISITORS: not ready until Sites is rebuilt for https://adapted-sit-beach-flux.trycloudflare.com (or a stable tunnel is configured).

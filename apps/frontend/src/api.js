@@ -264,8 +264,9 @@ export async function login(email, password) {
   return { token: attributes.access_token, userId: resource.id, expiresAt };
 }
 
-// Reads { id, name, email, roles } from a JSON:API "users" resource.
-// Roles are only displayed; access is always decided by the backend.
+// Reads { id, name, email, roles, firstName, lastName, displayName } from a
+// JSON:API "users" resource. Roles are only displayed; access is decided by
+// the backend. `name` remains the immutable username.
 function readUser(resource) {
   const attributes = resource.attributes || {};
   if (
@@ -275,20 +276,36 @@ function readUser(resource) {
   ) {
     throw new ApiError("The server returned an incomplete user response.", 200);
   }
+  const firstName =
+    typeof attributes.first_name === "string" ? attributes.first_name : null;
+  const lastName =
+    typeof attributes.last_name === "string" ? attributes.last_name : null;
+  const displayName =
+    typeof attributes.display_name === "string" && attributes.display_name.trim()
+      ? attributes.display_name
+      : [firstName, lastName].filter(Boolean).join(" ") || attributes.name;
   return {
     id: resource.id,
     name: attributes.name,
+    firstName,
+    lastName,
+    displayName,
     email: attributes.email,
     roles: Array.isArray(attributes.roles) ? attributes.roles : [],
   };
 }
 
-// POST /users -> { id, name, email, roles }. Roles are never sent: on the current backend
-// they would be granted immediately, and newer backends reject the field.
-export async function registerUser(name, email, password) {
+// POST /users -> user resource. Roles are never sent.
+export async function registerUser(name, email, password, { firstName, lastName } = {}) {
   const resource = await request("/users", {
     method: "POST",
-    body: { name, email, password },
+    body: {
+      name,
+      email,
+      password,
+      first_name: firstName,
+      last_name: lastName,
+    },
   });
   return readUser(resource);
 }

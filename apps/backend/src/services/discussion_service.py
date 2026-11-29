@@ -131,9 +131,7 @@ def _confirmed_submission(status: str, current_submission_id: int | None) -> boo
     return status in PROOF_PHASE_STATUSES or current_submission_id is not None
 
 
-def _user_quest_space_value(
-    status: str, current_submission_id: int | None
-) -> str:
+def _user_quest_space_value(status: str, current_submission_id: int | None) -> str:
     if _confirmed_submission(status, current_submission_id):
         return "submitted"
     if status == ParticipationStatus.JOINED.value:
@@ -177,20 +175,19 @@ class DiscussionService:
             filters += " AND t.category = :category"
             parameters["category"] = category
         if query:
-            filters += " AND (LOWER(t.title) LIKE :needle OR LOWER(t.body) LIKE :needle)"
+            filters += (
+                " AND (LOWER(t.title) LIKE :needle OR LOWER(t.body) LIKE :needle)"
+            )
             parameters["needle"] = f"%{query.strip().lower()}%"
 
-        scope_clause = text(
-            f"""
+        scope_clause = text(f"""
             SELECT COUNT(*) AS total
             FROM discussion_threads AS t
             WHERE {filters}
-            """
-        ).bindparams(bindparam("scopes", expanding=True))
-        list_clause = text(
-            f"""
+            """).bindparams(bindparam("scopes", expanding=True))
+        list_clause = text(f"""
             SELECT t.thread_id, t.scope, t.title, t.category, t.body,
-                   t.author_user_id, u.name AS author_name, t.created_at,
+                   t.author_user_id, CASE WHEN NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') IS NOT NULL THEN TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) ELSE u.name END AS author_name, t.created_at,
                    (SELECT COUNT(*)
                     FROM discussion_replies AS r
                     WHERE r.thread_id = t.thread_id AND r.deleted_at IS NULL)
@@ -200,8 +197,7 @@ class DiscussionService:
             WHERE {filters}
             ORDER BY t.created_at DESC, t.thread_id DESC
             LIMIT :limit OFFSET :offset
-            """
-        ).bindparams(bindparam("scopes", expanding=True))
+            """).bindparams(bindparam("scopes", expanding=True))
 
         with self.engine.connect() as connection:
             total = connection.execute(scope_clause, parameters).scalar_one()
@@ -246,14 +242,12 @@ class DiscussionService:
                 connection, user_id, scope, write=True, lock_participation=True
             )
             row = connection.execute(
-                text(
-                    """
+                text("""
                     INSERT INTO discussion_threads
                         (scope, item_id, title, category, body, author_user_id)
                     VALUES
                         (:scope, :item_id, :title, :category, :body, :author_user_id)
-                    """
-                ),
+                    """),
                 {
                     "scope": scope,
                     "item_id": item_id,
@@ -265,16 +259,14 @@ class DiscussionService:
             )
             thread_id = row.lastrowid
             loaded = connection.execute(
-                text(
-                    """
+                text("""
                     SELECT t.thread_id, t.scope, t.title, t.category, t.body,
-                           t.author_user_id, u.name AS author_name, t.created_at,
+                           t.author_user_id, CASE WHEN NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') IS NOT NULL THEN TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) ELSE u.name END AS author_name, t.created_at,
                            0 AS reply_count
                     FROM discussion_threads AS t
                     JOIN users AS u ON u.user_id = t.author_user_id
                     WHERE t.thread_id = :thread_id
-                    """
-                ),
+                    """),
                 {"thread_id": thread_id},
             ).one()
         logger.info(
@@ -294,10 +286,9 @@ class DiscussionService:
         page_size = min(max(page_size, 1), MAX_PAGE_SIZE)
         with self.engine.connect() as connection:
             thread_row = connection.execute(
-                text(
-                    """
+                text("""
                     SELECT t.thread_id, t.scope, t.title, t.category, t.body,
-                           t.author_user_id, u.name AS author_name, t.created_at,
+                           t.author_user_id, CASE WHEN NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') IS NOT NULL THEN TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) ELSE u.name END AS author_name, t.created_at,
                            (SELECT COUNT(*)
                             FROM discussion_replies AS r
                             WHERE r.thread_id = t.thread_id AND r.deleted_at IS NULL)
@@ -305,8 +296,7 @@ class DiscussionService:
                     FROM discussion_threads AS t
                     JOIN users AS u ON u.user_id = t.author_user_id
                     WHERE t.thread_id = :thread_id AND t.deleted_at IS NULL
-                    """
-                ),
+                    """),
                 {"thread_id": thread_id},
             ).one_or_none()
         if thread_row is None:
@@ -316,27 +306,23 @@ class DiscussionService:
         offset = (page_number - 1) * page_size
         with self.engine.connect() as connection:
             total = connection.execute(
-                text(
-                    """
+                text("""
                     SELECT COUNT(*) AS total
                     FROM discussion_replies
                     WHERE thread_id = :thread_id AND deleted_at IS NULL
-                    """
-                ),
+                    """),
                 {"thread_id": thread_id},
             ).scalar_one()
             reply_rows = connection.execute(
-                text(
-                    """
+                text("""
                     SELECT r.reply_id, r.thread_id, r.body, r.author_user_id,
-                           u.name AS author_name, r.created_at
+                           CASE WHEN NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') IS NOT NULL THEN TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) ELSE u.name END AS author_name, r.created_at
                     FROM discussion_replies AS r
                     JOIN users AS u ON u.user_id = r.author_user_id
                     WHERE r.thread_id = :thread_id AND r.deleted_at IS NULL
                     ORDER BY r.created_at ASC, r.reply_id ASC
                     LIMIT :limit OFFSET :offset
-                    """
-                ),
+                    """),
                 {"thread_id": thread_id, "limit": page_size, "offset": offset},
             ).all()
         replies = [self._reply_from_row(row) for row in reply_rows]
@@ -354,22 +340,18 @@ class DiscussionService:
             ),
         )
 
-    def create_reply(
-        self, user_id: int, thread_id: int, *, body: str
-    ) -> ReplyRecord:
+    def create_reply(self, user_id: int, thread_id: int, *, body: str) -> ReplyRecord:
         body = (body or "").strip()
         if not body:
             raise DiscussionValidationError("Reply cannot be empty.")
         with self.engine.begin() as connection:
             thread_row = connection.execute(
-                text(
-                    """
+                text("""
                     SELECT scope
                     FROM discussion_threads
                     WHERE thread_id = :thread_id AND deleted_at IS NULL
                     FOR UPDATE
-                    """
-                ),
+                    """),
                 {"thread_id": thread_id},
             ).one_or_none()
             if thread_row is None:
@@ -382,14 +364,12 @@ class DiscussionService:
                 lock_participation=True,
             )
             insert = connection.execute(
-                text(
-                    """
+                text("""
                     INSERT INTO discussion_replies
                         (thread_id, body, author_user_id)
                     VALUES
                         (:thread_id, :body, :author_user_id)
-                    """
-                ),
+                    """),
                 {
                     "thread_id": thread_id,
                     "body": body,
@@ -398,15 +378,13 @@ class DiscussionService:
             )
             reply_id = insert.lastrowid
             row = connection.execute(
-                text(
-                    """
+                text("""
                     SELECT r.reply_id, r.thread_id, r.body, r.author_user_id,
-                           u.name AS author_name, r.created_at
+                           CASE WHEN NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') IS NOT NULL THEN TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) ELSE u.name END AS author_name, r.created_at
                     FROM discussion_replies AS r
                     JOIN users AS u ON u.user_id = r.author_user_id
                     WHERE r.reply_id = :reply_id
-                    """
-                ),
+                    """),
                 {"reply_id": reply_id},
             ).one()
         logger.info(
@@ -547,13 +525,11 @@ class DiscussionService:
 
     def _require_published_quest_on_connection(self, connection, item_id: int) -> None:
         row = connection.execute(
-            text(
-                """
+            text("""
                 SELECT item_id, kind, status, archived_at
                 FROM catalogue_items
                 WHERE item_id = :item_id
-                """
-            ),
+                """),
             {"item_id": item_id},
         ).one_or_none()
         if row is None:
@@ -576,14 +552,12 @@ class DiscussionService:
     ) -> tuple[str, int | None] | None:
         lock_sql = " FOR UPDATE" if lock else ""
         row = connection.execute(
-            text(
-                f"""
+            text(f"""
                 SELECT status, current_submission_id
                 FROM participations
                 WHERE user_id = :user_id AND item_id = :item_id
                 {lock_sql}
-                """
-            ),
+                """),
             {"user_id": user_id, "item_id": item_id},
         ).one_or_none()
         if row is None:

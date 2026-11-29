@@ -2558,6 +2558,69 @@ textarea {
   border-radius: 0.2rem;
 }
 
+.password-strength {
+  margin-top: 0.35rem;
+}
+
+.password-strength-row {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.password-strength-label.score-0,
+.password-strength-label.score-1 {
+  color: #a33;
+}
+
+.password-strength-label.score-2 {
+  color: #9a6b00;
+}
+
+.password-strength-label.score-3,
+.password-strength-label.score-4 {
+  color: #2f6b3a;
+}
+
+.password-strength-bar {
+  margin-top: 0.35rem;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border, #ccc) 70%, transparent);
+  overflow: hidden;
+}
+
+.password-strength-bar > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  color: #2f6b3a;
+  transition: width 120ms ease;
+}
+
+.password-strength-bar[data-score="0"] > span,
+.password-strength-bar[data-score="1"] > span {
+  color: #a33;
+  background: #a33;
+}
+
+.password-strength-bar[data-score="2"] > span {
+  color: #9a6b00;
+  background: #9a6b00;
+}
+
+.password-strength-tips {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.claim-confirmation {
+  margin-top: 0.75rem;
+}
+
+.claim-instructions {
+  margin-top: 0.5rem;
+}
+
 @media (max-width: 900px) {
   .moderation-layout {
     grid-template-columns: 1fr;

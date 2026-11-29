@@ -59,8 +59,8 @@ function AccountMenu({ profile, showAdmin, onAccount, onAdmin, onLogout }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const rootRef = useRef(null);
-  const label = profile?.name || "Account";
-  const initials = (profile?.name || "QB")
+  const label = profile?.displayName || profile?.name || "Account";
+  const initials = (profile?.displayName || profile?.name || "QB")
     .split(/\s+/)
     .map((part) => part[0])
     .join("")

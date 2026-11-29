@@ -15,6 +15,10 @@ from pydantic import StringConstraints
 UserName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
 ]
+# Person names may include spaces, accents, hyphens, and apostrophes; length is the guard.
+PersonName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
 UserEmail = Annotated[EmailStr, Field(max_length=255)]
 Password = Annotated[str, StringConstraints(min_length=12, max_length=128)]
 
@@ -41,6 +45,8 @@ class UserCreate(BaseModel):
 
     email: UserEmail
     name: UserName
+    first_name: PersonName
+    last_name: PersonName
     password: Password
     # roles: set[UserRole] = Field(
     #    default_factory=lambda: {UserRole.STUDENT}, min_length=1
@@ -51,7 +57,9 @@ class UserUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: UserEmail | None = None
-    name: UserName | None = None
+    # Username (`name`) is immutable after signup — not accepted here.
+    first_name: PersonName | None = None
+    last_name: PersonName | None = None
     password: Password | None = None
     attendance_visibility: AttendanceVisibility | None = None
     # roles: set[UserRole] | None = Field(default=None, min_length=1)
@@ -68,6 +76,9 @@ class UserUpdate(BaseModel):
 class UserAttributes(BaseModel):
     email: EmailStr
     name: str
+    first_name: str | None = None
+    last_name: str | None = None
+    display_name: str
     roles: list[UserRole]
     attendance_visibility: AttendanceVisibility
     created_at: datetime

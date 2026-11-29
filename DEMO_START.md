@@ -76,8 +76,9 @@ Default demo DB: `questboard_presentation`. Default API port: **8010** (avoids c
    cp scripts/demo.env.example scripts/demo.env
    # Edit scripts/demo.env: DEMO_API_PORT, DEMO_MYSQL_CONTAINER, optional named tunnel fields.
    ```
-5. Ensure MySQL is running **bound to localhost**, database `questboard_presentation` exists, migrations through `0021` are applied, and presentation accounts/uploads are present.  
+5. Ensure MySQL is running **bound to localhost**, database `questboard_presentation` exists, migrations through **`0023`** are applied (`0022` user name parts, `0023` reward collection instructions), and presentation accounts/uploads are present.
    **Do not** wipe/reseed as part of normal startup. Opt-in seed only when you intentionally refresh demo content.
+   Before applying new migrations to presentation, take a restorable `mysqldump` under `var/mysql-backups/` (gitignored).
 6. Accounts: keep passwords in `docs/presentation/ACCOUNTS.local.md` (gitignored). Create a moderator with the role-request flow or a one-time local role update — never commit elevated credentials.
 7. Build and publish Sites once the tunnel URL is known (`bash scripts/build-sites-frontend.sh`), then generate a QR code for the **Sites** link.
 

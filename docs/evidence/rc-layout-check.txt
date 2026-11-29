@@ -1,0 +1,4 @@
+RC layout check 2026-11-29
+PASS: styles.css includes mobile breakpoints (@media max-width 700/900) and password-strength styles.
+BLOCKED: live desktop/phone-width browser screenshot of preview/Sites (automation browser cannot reach 127.0.0.1 preview; Sites not yet re-uploaded).
+Manual: after Sites upload, check login/signup/profile/rewards at 390px width for horizontal overflow.

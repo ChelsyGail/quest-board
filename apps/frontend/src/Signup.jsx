@@ -17,14 +17,27 @@ import {
   roleRequestsEnabled,
 } from "./api.js";
 import { roleLabel } from "./format.js";
+import PasswordStrengthMeter from "./PasswordStrengthMeter.jsx";
 
-function validate(name, email, password, confirmPassword, reason) {
+function validate(name, firstName, lastName, email, password, confirmPassword, reason) {
   const errors = {};
 
   if (name.trim() === "") {
-    errors.name = "Please enter your name.";
+    errors.name = "Please enter a username.";
   } else if (name.trim().length > NAME_MAX_LENGTH) {
-    errors.name = `Name must be at most ${NAME_MAX_LENGTH} characters.`;
+    errors.name = `Username must be at most ${NAME_MAX_LENGTH} characters.`;
+  }
+
+  if (firstName.trim() === "") {
+    errors.firstName = "Please enter your first name.";
+  } else if (firstName.trim().length > NAME_MAX_LENGTH) {
+    errors.firstName = `First name must be at most ${NAME_MAX_LENGTH} characters.`;
+  }
+
+  if (lastName.trim() === "") {
+    errors.lastName = "Please enter your last name.";
+  } else if (lastName.trim().length > NAME_MAX_LENGTH) {
+    errors.lastName = `Last name must be at most ${NAME_MAX_LENGTH} characters.`;
   }
 
   if (email.trim() === "") {
@@ -105,6 +118,8 @@ async function sendRoleRequests(roles, reason, token) {
 
 function Signup({ onAuthenticated, onAccountCreated, onBackToLogin }) {
   const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -128,7 +143,15 @@ function Signup({ onAuthenticated, onAccountCreated, onBackToLogin }) {
     const roles = canRequestRoles ? requestedRoles : [];
     const roleReason = roles.length > 0 ? reason.trim() : "";
 
-    const newErrors = validate(name, email, password, confirmPassword, roleReason);
+    const newErrors = validate(
+      name,
+      firstName,
+      lastName,
+      email,
+      password,
+      confirmPassword,
+      roleReason
+    );
     setErrors(newErrors);
     setFormError("");
     if (Object.keys(newErrors).length > 0) return;
@@ -137,13 +160,34 @@ function Signup({ onAuthenticated, onAccountCreated, onBackToLogin }) {
 
     let accountEmail = email.trim();
     let session = null;
+    const username = name.trim();
+    const given = firstName.trim();
+    const family = lastName.trim();
     try {
-      const user = await registerUser(name.trim(), accountEmail, password);
+      const user = await registerUser(username, accountEmail, password, {
+        firstName: given,
+        lastName: family,
+      });
       accountEmail = user.email;
     } catch (error) {
       if (!error.resultUnknown) {
-        const mapped = formErrorsFrom(error, ["name", "email", "password"]);
-        setErrors(mapped.fieldErrors);
+        const mapped = formErrorsFrom(error, [
+          "name",
+          "first_name",
+          "last_name",
+          "email",
+          "password",
+        ]);
+        const fieldErrors = { ...mapped.fieldErrors };
+        if (fieldErrors.first_name) {
+          fieldErrors.firstName = fieldErrors.first_name;
+          delete fieldErrors.first_name;
+        }
+        if (fieldErrors.last_name) {
+          fieldErrors.lastName = fieldErrors.last_name;
+          delete fieldErrors.last_name;
+        }
+        setErrors(fieldErrors);
         setFormError(mapped.formError);
         setIsSubmitting(false);
         return;
@@ -201,20 +245,46 @@ function Signup({ onAuthenticated, onAccountCreated, onBackToLogin }) {
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="field">
-          <label htmlFor="name">Name</label>
+          <label htmlFor="name">Username</label>
           <input
             type="text"
             id="name"
-            autoComplete="name"
+            autoComplete="username"
             aria-describedby="name-hint"
             value={name}
             onChange={(event) => setName(event.target.value)}
             className={errors.name ? "invalid" : ""}
           />
           <p className="hint" id="name-hint">
-            This is your QuestBoard username. It can't be changed later.
+            This is your QuestBoard username. It can&apos;t be changed later.
           </p>
           <p className="error">{errors.name}</p>
+        </div>
+
+        <div className="field">
+          <label htmlFor="first-name">First name</label>
+          <input
+            type="text"
+            id="first-name"
+            autoComplete="given-name"
+            value={firstName}
+            onChange={(event) => setFirstName(event.target.value)}
+            className={errors.firstName ? "invalid" : ""}
+          />
+          <p className="error">{errors.firstName}</p>
+        </div>
+
+        <div className="field">
+          <label htmlFor="last-name">Last name</label>
+          <input
+            type="text"
+            id="last-name"
+            autoComplete="family-name"
+            value={lastName}
+            onChange={(event) => setLastName(event.target.value)}
+            className={errors.lastName ? "invalid" : ""}
+          />
+          <p className="error">{errors.lastName}</p>
         </div>
 
         <div className="field">
@@ -241,14 +311,16 @@ function Signup({ onAuthenticated, onAccountCreated, onBackToLogin }) {
             type="password"
             id="password"
             autoComplete="new-password"
-            aria-describedby="password-hint"
+            aria-describedby="password-hint password-strength"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             className={errors.password ? "invalid" : ""}
           />
           <p className="hint" id="password-hint">
-            {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters.
+            {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters required. Strength is an
+            estimate and is separate from that rule.
           </p>
+          <PasswordStrengthMeter password={password} />
           <p className="error">{errors.password}</p>
         </div>
 

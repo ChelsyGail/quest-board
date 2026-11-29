@@ -38,6 +38,8 @@ def _record(*, email: str, roles: tuple[UserRole, ...]) -> UserRecord:
         user_id=42,
         email=email,
         name="Demo",
+        first_name=None,
+        last_name=None,
         roles=roles,
         attendance_visibility=AttendanceVisibility.VISIBLE,
         created_at=now,
@@ -46,8 +48,13 @@ def _record(*, email: str, roles: tuple[UserRole, ...]) -> UserRecord:
 
 
 def test_resolve_aliases_only_when_enabled():
-    assert resolve_classroom_login_email("admin", enabled=True) == CLASSROOM_DEMO_ADMIN_EMAIL
-    assert resolve_classroom_login_email("MOD", enabled=True) == CLASSROOM_DEMO_MOD_EMAIL
+    assert (
+        resolve_classroom_login_email("admin", enabled=True)
+        == CLASSROOM_DEMO_ADMIN_EMAIL
+    )
+    assert (
+        resolve_classroom_login_email("MOD", enabled=True) == CLASSROOM_DEMO_MOD_EMAIL
+    )
     assert resolve_classroom_login_email("admin", enabled=False) is None
     assert resolve_classroom_login_email("mod", enabled=False) is None
 
@@ -57,8 +64,12 @@ def test_resolve_dedicated_emails_only_when_enabled():
         resolve_classroom_login_email(CLASSROOM_DEMO_ADMIN_EMAIL, enabled=True)
         == CLASSROOM_DEMO_ADMIN_EMAIL
     )
-    assert resolve_classroom_login_email(CLASSROOM_DEMO_ADMIN_EMAIL, enabled=False) is None
-    assert resolve_classroom_login_email(CLASSROOM_DEMO_MOD_EMAIL, enabled=False) is None
+    assert (
+        resolve_classroom_login_email(CLASSROOM_DEMO_ADMIN_EMAIL, enabled=False) is None
+    )
+    assert (
+        resolve_classroom_login_email(CLASSROOM_DEMO_MOD_EMAIL, enabled=False) is None
+    )
 
 
 def test_resolve_normal_email_passthrough_regardless_of_flag():
@@ -79,6 +90,8 @@ def test_login_request_accepts_alias_and_short_password_without_lowering_signup_
         UserCreate(
             email="someone@aup.edu",
             name="Someone",
+            first_name="Some",
+            last_name="One",
             password="short",
         )
     with pytest.raises(ValidationError):

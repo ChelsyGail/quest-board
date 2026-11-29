@@ -3,6 +3,7 @@ import {
   EMAIL_HINT,
   EMAIL_MAX_LENGTH,
   EMAIL_PATTERN,
+  NAME_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   formErrorsFrom,
@@ -12,7 +13,11 @@ import {
 } from "./api.js";
 import { roleLabel } from "./format.js";
 import MyRoleRequests from "./MyRoleRequests.jsx";
+import PasswordStrengthMeter from "./PasswordStrengthMeter.jsx";
 import { ProfileAchievements } from "./RewardsPage.jsx";
+
+export const MISSING_NAME_HINT =
+  "Confirm your first and last names below. We did not split your username automatically.";
 
 // `profile` comes from GET /users/me. It is null when this backend has no /users/me
 // yet; then only the fields the user fills in are sent.
@@ -20,6 +25,8 @@ import { ProfileAchievements } from "./RewardsPage.jsx";
 function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
   const isLoaded = profile !== null;
   const [email, setEmail] = useState(isLoaded ? profile.email : "");
+  const [firstName, setFirstName] = useState(isLoaded ? profile.firstName || "" : "");
+  const [lastName, setLastName] = useState(isLoaded ? profile.lastName || "" : "");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
@@ -31,6 +38,12 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
   const [refreshMessage, setRefreshMessage] = useState("");
   // Changing this makes MyRoleRequests reload the user's requests.
   const [requestsRefreshKey, setRequestsRefreshKey] = useState(0);
+
+  const displayLabel = isLoaded
+    ? profile.displayName || profile.name
+    : "";
+  const needsNameConfirmation =
+    isLoaded && (!profile.firstName || !profile.lastName);
 
   // Reloads roles and access requests, e.g. after an admin reviewed a request.
   // The email input keeps an unsaved edit; if untouched, it takes the new value.
@@ -58,6 +71,12 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
       return;
     }
     setEmail((current) => (current === profile.email ? user.email : current));
+    setFirstName((current) =>
+      current === (profile.firstName || "") ? user.firstName || "" : current
+    );
+    setLastName((current) =>
+      current === (profile.lastName || "") ? user.lastName || "" : current
+    );
     onProfileUpdated(user);
     setRefreshMessage("Your roles and details are up to date.");
     setIsRefreshing(false);
@@ -84,15 +103,22 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
     }
 
     onProfileUpdated(saved);
-    const detailsSaved = !changes.email || saved.email === changes.email;
+    const detailsSaved =
+      (!changes.email || saved.email === changes.email) &&
+      (!changes.first_name || saved.firstName === changes.first_name) &&
+      (!changes.last_name || saved.lastName === changes.last_name);
     if (detailsSaved && !changes.password) {
       setEmail(saved.email);
+      setFirstName(saved.firstName || "");
+      setLastName(saved.lastName || "");
       setSuccessMessage("Changes saved.");
     } else if (detailsSaved) {
       // A password can't be read back, so its result stays unknown.
       setFormError(
         `We couldn't confirm whether your new password was saved. ${error.message} ` +
-          (changes.email ? "Your other changes were saved. " : "") +
+          (changes.email || changes.first_name || changes.last_name
+            ? "Your other changes were saved. "
+            : "") +
           "You can save it again."
       );
     } else {
@@ -107,8 +133,37 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
     if (isSubmitting) return;
 
     const trimmedEmail = email.trim();
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
     const newErrors = {};
     const changes = {};
+
+    if (trimmedFirst !== "") {
+      if (trimmedFirst.length > NAME_MAX_LENGTH) {
+        newErrors.firstName = `First name must be at most ${NAME_MAX_LENGTH} characters.`;
+      } else if (!isLoaded || trimmedFirst !== (profile.firstName || "")) {
+        changes.first_name = trimmedFirst;
+      }
+    } else if (isLoaded && profile.firstName) {
+      newErrors.firstName = "First name cannot be empty.";
+    } else if (trimmedLast !== "" || (isLoaded && !profile.firstName && trimmedLast !== "")) {
+      // Allow confirming last alone only when first already stored; otherwise both needed.
+      if (!isLoaded || !profile.firstName) {
+        newErrors.firstName = "Please enter your first name.";
+      }
+    }
+
+    if (trimmedLast !== "") {
+      if (trimmedLast.length > NAME_MAX_LENGTH) {
+        newErrors.lastName = `Last name must be at most ${NAME_MAX_LENGTH} characters.`;
+      } else if (!isLoaded || trimmedLast !== (profile.lastName || "")) {
+        changes.last_name = trimmedLast;
+      }
+    } else if (isLoaded && profile.lastName) {
+      newErrors.lastName = "Last name cannot be empty.";
+    } else if (trimmedFirst !== "" && (!isLoaded || !profile.lastName)) {
+      newErrors.lastName = "Please enter your last name.";
+    }
 
     // Only send fields that were filled in and actually changed.
     if (trimmedEmail !== "") {
@@ -143,7 +198,9 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
 
     if (Object.keys(changes).length === 0) {
       setFormError(
-        isLoaded ? "You haven't changed anything yet." : "Enter a new email or password."
+        isLoaded
+          ? "You haven't changed anything yet."
+          : "Enter a new email, name, or password."
       );
       return;
     }
@@ -165,8 +222,22 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
       if (error.resultUnknown) {
         await checkWhetherSaved(changes, error);
       } else {
-        const mapped = formErrorsFrom(error, ["email", "password"]);
-        setErrors(mapped.fieldErrors);
+        const mapped = formErrorsFrom(error, [
+          "email",
+          "password",
+          "first_name",
+          "last_name",
+        ]);
+        const fieldErrors = { ...mapped.fieldErrors };
+        if (fieldErrors.first_name) {
+          fieldErrors.firstName = fieldErrors.first_name;
+          delete fieldErrors.first_name;
+        }
+        if (fieldErrors.last_name) {
+          fieldErrors.lastName = fieldErrors.last_name;
+          delete fieldErrors.last_name;
+        }
+        setErrors(fieldErrors);
         setFormError(mapped.formError);
       }
       setIsSubmitting(false);
@@ -176,8 +247,12 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
     if (isLoaded) {
       onProfileUpdated(updatedUser);
       setEmail(updatedUser.email);
+      setFirstName(updatedUser.firstName || "");
+      setLastName(updatedUser.lastName || "");
     } else {
       setEmail("");
+      setFirstName("");
+      setLastName("");
     }
     setNewPassword("");
     setConfirmPassword("");
@@ -199,7 +274,7 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
         <>
           <div className="account-summary">
             <p>
-              Signed in as <strong>{profile.name}</strong>
+              Signed in as <strong>{displayLabel}</strong>
               <br />
               {profile.email}
               <br />
@@ -222,7 +297,7 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
         </>
       ) : (
         <p className="notice">
-          Your current details can't be loaded, because the server doesn't support it yet.
+          Your current details can&apos;t be loaded, because the server doesn&apos;t support it yet.
           You can still update them: fill in only the fields you want to change.
         </p>
       )}
@@ -231,7 +306,7 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
         <div className="form-grid">
           {isLoaded && (
             <div className="field">
-              <label htmlFor="name">Name</label>
+              <label htmlFor="name">Username</label>
               <input
                 type="text"
                 id="name"
@@ -241,10 +316,43 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
                 className="read-only"
               />
               <p className="hint" id="name-hint">
-                Your name is your QuestBoard username and can't be changed.
+                Your username can&apos;t be changed.
               </p>
             </div>
           )}
+
+          <div className="field">
+            <label htmlFor="first-name">First name</label>
+            <input
+              type="text"
+              id="first-name"
+              autoComplete="given-name"
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+              className={errors.firstName ? "invalid" : ""}
+              aria-describedby={needsNameConfirmation ? "name-parts-hint" : undefined}
+            />
+            <p className="error">{errors.firstName}</p>
+          </div>
+
+          <div className="field">
+            <label htmlFor="last-name">Last name</label>
+            <input
+              type="text"
+              id="last-name"
+              autoComplete="family-name"
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+              className={errors.lastName ? "invalid" : ""}
+              aria-describedby={needsNameConfirmation ? "name-parts-hint" : undefined}
+            />
+            {needsNameConfirmation && (
+              <p className="hint" id="name-parts-hint">
+                {MISSING_NAME_HINT}
+              </p>
+            )}
+            <p className="error">{errors.lastName}</p>
+          </div>
 
           <div className="field">
             <label htmlFor="email">{isLoaded ? "Email" : "New email"}</label>
@@ -270,15 +378,17 @@ function Profile({ session, profile, onProfileUpdated, onSessionExpired }) {
               type="password"
               id="new-password"
               autoComplete="new-password"
-              aria-describedby="new-password-hint"
+              aria-describedby="new-password-hint password-strength"
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
               className={errors.password ? "invalid" : ""}
             />
             <p className="hint" id="new-password-hint">
               Leave empty to keep your current password. {PASSWORD_MIN_LENGTH}–
-              {PASSWORD_MAX_LENGTH} characters.
+              {PASSWORD_MAX_LENGTH} characters required. Strength is an estimate and is
+              separate from that rule.
             </p>
+            <PasswordStrengthMeter password={newPassword} />
             <p className="error">{errors.password}</p>
           </div>
 
