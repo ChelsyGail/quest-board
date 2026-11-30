@@ -1,172 +1,190 @@
 # Classroom demo — ChatGPT Sites + laptop API
 
-Students open a **stable Sites frontend** (QR code). The laptop runs **MySQL + FastAPI** and an **HTTPS tunnel for the API only**. MySQL is never published.
+Students open a **stable Sites frontend** (QR code). The Mac runs **MySQL + FastAPI** and an **HTTPS tunnel for the API only**. MySQL is never published.
+
+Keep operational truth here. After a session, update untracked `CHATGPT_HANDOFF.md` (newest section first) with the **current** public API URL and readiness levels — do not treat historical tunnel hostnames as live.
+
+## Agent / operator commands (no re-asking config)
+
+| Phrase | Meaning |
+|---|---|
+| **startup** / **start the demo** | Full safe start + verify: Docker → MySQL volume → schema check → API `:8010` → tunnel → caffeinate → health. Prefer `Start QuestBoard.command` or `bash scripts/start-demo.sh` then `bash scripts/check-demo.sh`. |
+| **check the demo** | Read-only: `bash scripts/check-demo.sh`. Reports **LOCAL READY**, **PUBLIC API READY**, **FRONTEND ALIGNED**, **DEMO VERIFIED** separately. |
+| **stop the demo** | `Stop QuestBoard.command` or `bash scripts/stop-demo.sh` — stops only verified demo API / tunnel / caffeinate PIDs. |
+
+Config lives in gitignored `scripts/demo.env` + `.devcontainer/.env`. Do not invent credentials. Do not start `npm run dev` for the public class.
 
 ## Double-click shortcuts (this Mac)
 
-In the repo root:
-
-| Shortcut | What it does |
+| Shortcut | Path |
 |---|---|
-| **`Start QuestBoard.command`** | Opens Docker if needed, starts MySQL (existing volume), API, tunnel, caffeinate; runs health checks; opens the Sites URL **only** when the published frontend matches the current API (or a stable tunnel is configured). |
-| **`Stop QuestBoard.command`** | Stops only verified demo API / tunnel / caffeinate PIDs. Never wipes DB, deletes uploads, or kills unrelated processes. |
+| **Start** | `Start QuestBoard.command` (repo root) |
+| **Stop** | `Stop QuestBoard.command` (repo root) |
 
-First launch: macOS may ask to allow the script — right-click → Open, or `chmod +x` (already set in git).
+Opens Sites in the browser **only** when `var/demo-run/visitor-ready.txt` is `1` (published frontend matches the verified public API).
 
-## Exact commands (presentation day)
+## Exact commands
 
 ```bash
-cd /path/to/quest-board
+cd /Users/mohamedtahakhorchani/Documents/quest-board
 
-# One-time on this laptop (if not done yet): copy env and install tools — see below.
-
-# Prefer the .command shortcuts, or:
 bash scripts/start-demo.sh
 bash scripts/check-demo.sh
 
-# If the printed Public API URL is new or changed (quick tunnel), rebuild + re-publish Sites:
-bash scripts/build-sites-frontend.sh
-# then upload apps/frontend/dist/ to ChatGPT Sites.
-# QR stays the same if it already targets the unchanged Sites URL (never put the tunnel on the QR).
+# If Public API URL changed (quick tunnel), rebuild then re-publish Sites:
+bash scripts/build-sites-frontend.sh   # uses var/demo-run/api-public-url.txt
+# Upload apps/frontend/dist/ to existing Sites project (preserve Sites URL + QR).
 
-# After class:
 bash scripts/stop-demo.sh
-# or double-click Stop QuestBoard.command
 ```
 
-Do **not** run `npm run dev` for the hosted presentation. Sites serves the production `dist/` build.
+### Readiness levels (never conflate)
 
-### Stable tunnel (recommended — one-time)
+1. **LOCAL READY** — `questboard_presentation` usable; `http://127.0.0.1:8010/health` OK  
+2. **PUBLIC API READY** — verified HTTPS origin in `var/demo-run/api-public-url.txt` returns `/health` (use dig `@1.1.1.1` if ISP DNS fails on `*.trycloudflare.com`)  
+3. **FRONTEND ALIGNED** — published Sites JS calls that same origin (`SITES_ORIGIN`)  
+4. **DEMO VERIFIED** — hosted user journey passed (not claimed by routine start/check)
 
-This laptop currently has **no** named Cloudflare tunnel config and **no** ngrok reserved domain. Quick tunnels (`*.trycloudflare.com`) **change every start** and are **not** stable.
+Visitors are ready only when 1–3 are YES (and ideally 4 after a phone test).
 
-Pick one free option you already can use (this project does not purchase domains):
+## Known layout (confirm against checkout)
 
-1. **Cloudflare named tunnel** (free with a Cloudflare account + a hostname you control): create a tunnel, write a config file whose ingress points `https://YOUR_API_HOST` → `http://127.0.0.1:8010`, then set in `scripts/demo.env`:
+| Item | Typical value |
+|---|---|
+| Branch / tip | `taha-classroom-release` / see `git rev-parse HEAD` |
+| PR | https://github.com/ChelsyGail/quest-board/pull/27 |
+| Sites URL (QR) | https://questboard.tahakhorchani.chatgpt.site |
+| Sites project | `appgprj_6b06fecff9488191943005a3cd3d3d11` |
+| Local API | `http://127.0.0.1:8010` |
+| MySQL | Docker `test-app-mysql-container`, volume `test-app-mysql-data`, `127.0.0.1:3306`, DB `questboard_presentation` |
+| Proof media | `apps/backend/var/proof-media-presentation` |
+| Runtime | `var/demo-run/` (`demo.pids`, `api-public-url.txt`, `api.log`, `tunnel.log`) |
+| Accounts | `docs/presentation/ACCOUNTS.local.md` (gitignored) |
+
+Discover the **live** tunnel URL every start. Historical hostnames (e.g. old `*.trycloudflare.com`) are not guaranteed.
+
+## Stable tunnel (recommended — one-time)
+
+This Mac may have **no** named Cloudflare tunnel / ngrok reserved domain. Quick tunnels **change** and are **not** stable.
+
+1. **Cloudflare named tunnel** — set in `scripts/demo.env`:
    ```bash
    DEMO_CLOUDFLARED_CONFIG=/absolute/path/to/config.yml
    DEMO_TUNNEL_HOSTNAME=YOUR_API_HOST
    ```
-2. **ngrok reserved domain** (only if you already have one): install `ngrok`, authenticate, set `DEMO_TUNNEL_PROVIDER=ngrok` and `DEMO_NGROK_DOMAIN=…`.
+2. **ngrok reserved domain** (only if you already have one): `DEMO_TUNNEL_PROVIDER=ngrok`, `DEMO_NGROK_DOMAIN=…`.
 
-Until then: every Start may print a new public API URL → rebuild/re-upload Sites before claiming students can use the QR link.
+Do not purchase domains from these scripts.
 
 | URL | Role |
 |---|---|
-| **Sites URL** (QR) | Frontend only — what students open |
-| **Tunnel URL** (`VITE_API_BASE_URL`) | HTTPS → laptop FastAPI — baked into the frontend at build time |
-| `http://127.0.0.1:8010` (default) | Local API bind (loopback) |
+| **Sites URL** (QR) | Frontend only |
+| **Tunnel URL** (`VITE_API_BASE_URL`) | HTTPS → laptop FastAPI — baked at build time |
+| `http://127.0.0.1:8010` | Local API (loopback) |
 | MySQL `127.0.0.1:3306` | Laptop only — **not** tunneled |
 
-Default demo DB: `questboard_presentation`. Default API port: **8010** (avoids colliding with a local review stack on 8000). Override in `scripts/demo.env`.
+Default DB: `questboard_presentation`. Default API port: **8010**.
 
 ---
 
 ## One-time setup on another laptop
 
-1. Clone the repo and check out the commit that includes these scripts.
-2. Install: Docker (MySQL), Python 3.13 + Poetry (`cd apps/backend && poetry install`), Node 20+ (`cd apps/frontend && npm install`), `curl`, `mysql` client, `caffeinate` (macOS).
-3. Install a tunnel client:
-   - **Preferred:** [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation/) with a **named tunnel** and stable hostname, **or**
-   - Place a binary at `.tools/cloudflared` (gitignored), **or**
-   - ngrok with a reserved domain (`DEMO_TUNNEL_PROVIDER=ngrok`, `DEMO_NGROK_DOMAIN=…`).
-4. Copy secrets (never commit):
+1. Clone and check out the release commit that includes these scripts.
+2. Install: Docker (MySQL), Python 3.13 + Poetry (`cd apps/backend && poetry install`), Node 20+ (`cd apps/frontend && npm install`), `curl`, `mysql` client, `caffeinate` (macOS), cloudflared (`.tools/cloudflared` or PATH).
+3. Copy secrets (never commit):
    ```bash
-   cp .devcontainer/.env.example .devcontainer/.env   # if needed; set MYSQL_* + JWT_*
+   cp .devcontainer/.env.example .devcontainer/.env   # MYSQL_* + JWT_*
    cp scripts/demo.env.example scripts/demo.env
-   # Edit scripts/demo.env: DEMO_API_PORT, DEMO_MYSQL_CONTAINER, optional named tunnel fields.
    ```
-5. Ensure MySQL is running **bound to localhost**, database `questboard_presentation` exists, migrations through **`0023`** are applied (`0022` user name parts, `0023` reward collection instructions), and presentation accounts/uploads are present.
-   **Do not** wipe/reseed as part of normal startup. Opt-in seed only when you intentionally refresh demo content.
-   Before applying new migrations to presentation, take a restorable `mysqldump` under `var/mysql-backups/` (gitignored).
-6. Accounts: keep passwords in `docs/presentation/ACCOUNTS.local.md` (gitignored). Create a moderator with the role-request flow or a one-time local role update — never commit elevated credentials.
-7. Build and publish Sites once the tunnel URL is known (`bash scripts/build-sites-frontend.sh`), then generate a QR code for the **Sites** link.
-
-### Stable tunnel (recommended)
-
-In `scripts/demo.env`:
-
-```bash
-DEMO_CLOUDFLARED_CONFIG=/absolute/path/to/cloudflared-demo.yml
-DEMO_TUNNEL_HOSTNAME=api-your-demo.example.com
-```
-
-Ingress must forward that hostname to `http://127.0.0.1:8010` (or your `DEMO_API_PORT`). Credentials stay outside git.
-
-### Quick tunnel (fallback)
-
-If no named config is set, `start-demo.sh` uses a Cloudflare quick tunnel (`*.trycloudflare.com`). **The hostname changes every start.** The script prints a clear warning and compares with the previous URL.
+4. Ensure MySQL is loopback-bound, `questboard_presentation` exists, and **all** SQL files under `apps/backend/src/database/schema/` are applied (currently through `0023` name parts + collection instructions — verify with `schema_migrations`, do not hardcode forever).
+5. **Do not** wipe/reseed on normal start. Before new migrations: restorable dump under `var/mysql-backups/`.
+6. Accounts in `docs/presentation/ACCOUNTS.local.md`. Classroom aliases need `QUESTBOARD_CLASSROOM_DEMO=1` and matching passwords in `demo.env`.
+7. Build/publish Sites once the verified tunnel URL is known.
 
 ---
 
 ## If the tunnel URL changes
 
-1. Note the new **Public API** line from `start-demo.sh` / `var/demo-run/api-public-url.txt`.
+1. Read new origin from start output / `var/demo-run/api-public-url.txt` (after public `/health` OK).
 2. Rebuild: `bash scripts/build-sites-frontend.sh https://NEW_HOST`
-3. Re-upload / re-publish `apps/frontend/dist/` to ChatGPT Sites so the bundle’s `VITE_API_BASE_URL` updates.
-4. **QR code:** keep the same QR if it already points at the ChatGPT Sites frontend URL and that Sites URL did **not** change. Only regenerate the QR if the Sites link itself changes. Never put the tunnel URL on the QR.
-5. Run `bash scripts/check-demo.sh`, then a phone test on **mobile data**.
+3. Re-upload `apps/frontend/dist/` to the **existing** Sites project. Preserve Sites URL + QR.
+4. `bash scripts/check-demo.sh` until FRONTEND ALIGNED is YES.
+5. Phone test on mobile data when possible.
+
+Changing a local `.env` does **not** update an already published Vite bundle.
 
 ---
 
-## Frontend flags (production / Sites)
+## Frontend flags (Sites production build)
 
-Live catalogue, proofs, moderation, rewards. Demo adapters **off**. Discussions **off** until Grove + access rules pass independent verification:
+`scripts/build-sites-frontend.sh` writes gitignored `apps/frontend/.env.sites.local`. Required for classroom release:
 
 ```bash
-VITE_API_BASE_URL=https://<tunnel-host>
-VITE_QUESTS_DEMO=false
-VITE_PROOFS_DEMO=false
+VITE_API_BASE_URL=https://<verified-current-tunnel-origin>
+VITE_CLASSROOM_DEMO=true
+VITE_DISCUSSIONS_API=true
 VITE_PROOFS_API=true
 VITE_MODERATION_API=true
-VITE_REWARDS_DEMO=false
 VITE_REWARDS_API=true
-VITE_DISCUSSIONS_DEMO=false
-VITE_DISCUSSIONS_API=false
+VITE_ROLE_REQUESTS_ENABLED=true
+VITE_QUESTS_ENABLED=true
+VITE_CATALOGUE_ENABLED=true
+# all other VITE_*_DEMO=false
 ```
 
-`scripts/build-sites-frontend.sh` writes these into gitignored `apps/frontend/.env.sites.local`.
+Backend: `QUESTBOARD_CLASSROOM_DEMO=1`. Normal signup / password-change rules stay unchanged. API URL must be an HTTPS origin with **no** path suffix.
 
 ---
 
-## Safe accounts and moderator login
+## Recovery notes (bounded; never wipe)
 
-- Use dedicated presentation accounts (student / organizer / moderator / admin) from `docs/presentation/ACCOUNTS.local.md`.
-- Do not share the laptop JWT secret or MySQL password with students.
-- Moderator: Log in on Sites → **Proof review** → open a pending submission → approve or reject.
-- Student: after a decision, refresh the quest / My quests / rewards as appropriate.
+| Symptom | Action |
+|---|---|
+| Docker down | Open Docker Desktop; start waits up to `DEMO_DOCKER_WAIT_SECONDS` (default 90). |
+| MySQL down | `docker start` existing `DEMO_MYSQL_CONTAINER` — same volume. Never `compose down -v`. |
+| API unhealthy | Inspect `var/demo-run/api.log`; restart only tracked demo API if identity matches. Do not kill foreign owners of `:8010`. |
+| Tunnel `Unauthorized: Tunnel not found` | Stale quick tunnel — start recovers tunnel only when local API is healthy; expect a **new** URL → Sites rebuild. |
+| ISP DNS fails on trycloudflare | Scripts retry via `dig @1.1.1.1` + `curl --resolve`. |
+| Stale lock/PID | Verify process; clear bookkeeping only if confirmed stale. No broad `pkill`. |
+
+Laptop must stay **powered, online, awake, Docker running**. `caffeinate` helps idle sleep; it does **not** make closing the lid safe.
+
+---
+
+## Safe accounts
+
+- Presentation accounts in `docs/presentation/ACCOUNTS.local.md`.
+- Do not share JWT / MySQL secrets with students.
+- Moderator: Sites → Proof review → approve/reject.
+- Auth JSON uses **`email` + `password`** (classroom aliases still go through the login form when `VITE_CLASSROOM_DEMO=true`).
 
 ---
 
 ## Pre-class phone test (mobile data)
 
-1. `bash scripts/start-demo.sh && bash scripts/check-demo.sh`
-2. On a phone **not** on the laptop’s Wi‑Fi (use cellular): open the Sites QR URL.
-3. Log in as student → join a quest → upload a small photo + submit proof.
-4. On laptop or second phone: moderator login → see submission → approve or reject.
-5. Student checks result (pending → approved/rejected; resubmit only after reject).
-6. Confirm Grove/discussions show unavailable while `VITE_DISCUSSIONS_API=false`.
-7. Only if Grove was verified on this backend and you intentionally set `VITE_DISCUSSIONS_API=true`, re-test create/reply + quest active/submitted ACL.
+1. Start + check until LOCAL + PUBLIC + FRONTEND ALIGNED are YES.  
+2. Phone on cellular: Sites QR → student login → join → proof upload.  
+3. Moderator approve/reject; student sees outcome; claim reward / collection instructions if in scope.  
+4. Mark **DEMO VERIFIED** only after that journey (or label NOT TESTED).
 
 ---
 
 ## Local fallback (tunnel or Sites unavailable)
 
 ```bash
-# API only (already started by start-demo), plus a local static preview of dist:
-cd apps/frontend
-npx --yes serve dist -l 4173
-# or temporarily: npm run dev -- --host 127.0.0.1 --port 5173
+# API already from start-demo; optional static preview of dist (not for students off-laptop):
+cd apps/frontend && npx --yes serve dist -l 4173
 ```
 
-Point a known-good local `.env` at `http://127.0.0.1:8010` for emergency projector use. Students on other devices still need the HTTPS tunnel + Sites path.
+Do **not** use this as the public class path.
 
 ---
 
 ## What the scripts never do
 
-- Publish MySQL through the tunnel
-- `DROP` / wipe / reseed on normal start
-- Delete proof uploads
-- Kill unrelated processes on stop (only PIDs in `var/demo-run/demo.pids`)
-- Start the React development server for the hosted class
+- Publish MySQL through the tunnel  
+- `DROP` / wipe / reseed on normal start  
+- Delete proof uploads  
+- Kill unrelated processes on stop (only PIDs in `var/demo-run/demo.pids`)  
+- Start the React development server for the hosted class  
+- Merge PRs or force-push as part of startup  
