@@ -1,0 +1,38 @@
+Presentation catalogue cleanup — 2026-11-30
+Database: questboard_presentation
+Backup: var/mysql-backups/20261130-pre-catalogue-cleanup/questboard_presentation.sql
+Method: in-place UPDATE (no DROP/wipe). Linked participations/submissions/threads retained.
+
+RENAMED / CONVERTED (item_id kept)
+8  Test 1              → Campus Clean-Up Challenge (Volunteering, 25)
+9  RC Verify 90a3d5    → Discover Paris: Hidden Bookshops Walk (Culture, 20)
+10 RC Journey aa1f56   → Study Skills Workshop (Academic, 15)
+11 RC Grove 6f9140     → Pick-Up Football at Combes Field (Sports, 10)
+12 RC Grove 2b4e9c     → Student Art Showcase (Arts, 20)
+13 RC Grove 87251d     → International Coffee Meetup (Social, 10, no proof)
+
+REFRESHED DATES (seed items 1–7 → Dec 2026 window)
+1 Library Quiet Hours Patrol
+2 Seine Cleanup Walk
+3 Campus Photo Walk
+4 Welcome Desk Shift
+5 Greenhouse Plant Care
+6 Open Mic at Combes (event)
+7 Career Coffee Morning (event)
+
+DISCUSSION THREAD TITLES
+thread 9 (item 12): RC open thread → Showcase tips and favourites
+thread 10 (item 13): RC open thread → Coffee meetup introductions
+
+REWARDS RENAMED
+4 RC Desk 87251d → Front Desk Thank-You Pack (+ collection instructions)
+5 RC Bare 87251d → Combes Sticker (+ collection instructions)
+1–3: filled missing collection_instructions
+
+USERS SOFT-DELETED (deleted_at set)
+12 rc.1795986460@example.com
+13 rcu1795986472@example.com
+
+PRESERVED
+Classroom admin/mod aliases and story accounts (Maya/Jules/Samira/Alex, etc.)
+All migrations, schema, proof media files, non-RC rewards claims
