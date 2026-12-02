@@ -38,7 +38,17 @@ function jsonResponse(status, body) {
 }
 
 const userResource = {
-  data: { type: "users", id: "7", attributes: { name: "Ada", email: "ada@aup.edu" } },
+  data: {
+    type: "users",
+    id: "7",
+    attributes: {
+      name: "Ada",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      display_name: "Ada Lovelace",
+      email: "ada@aup.edu",
+    },
+  },
 };
 
 function stubFetch(...responses) {
@@ -60,9 +70,20 @@ describe("api client", () => {
   it("registers without sending roles", async () => {
     const fetchMock = stubFetch(jsonResponse(201, userResource));
 
-    const user = await registerUser("Ada", "ada@aup.edu", "  spaced pass  ");
+    const user = await registerUser("Ada", "ada@aup.edu", "  spaced pass  ", {
+      firstName: "Ada",
+      lastName: "Lovelace",
+    });
 
-    expect(user).toEqual({ id: "7", name: "Ada", email: "ada@aup.edu", roles: [] });
+    expect(user).toEqual({
+      id: "7",
+      name: "Ada",
+      firstName: "Ada",
+      lastName: "Lovelace",
+      displayName: "Ada Lovelace",
+      email: "ada@aup.edu",
+      roles: [],
+    });
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe("http://api.test/users");
     expect(options.method).toBe("POST");
@@ -70,6 +91,8 @@ describe("api client", () => {
       name: "Ada",
       email: "ada@aup.edu",
       password: "  spaced pass  ",
+      first_name: "Ada",
+      last_name: "Lovelace",
     });
   });
 

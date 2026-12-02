@@ -1,0 +1,9 @@
+PASS	relogin new student	200
+PASS	participation id	27
+PASS	submitted blocked pre-proof	403
+PASS	upload	15
+PASS	submit proof	201 {'data': {'type': 'submissions', 'id': '12', 'attributes': {'participation_id': '27', 'item_id': '8', 'user_id': '16', '
+PASS	submitted after proof	200
+PASS	moderator approve	201 {'data': {'type': 'reviews', 'id': '11', 'attributes': {'submission_id': '12', 'participation_id': '
+PASS	password strength module present	
+FAILS=0

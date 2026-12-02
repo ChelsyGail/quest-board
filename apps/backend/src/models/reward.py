@@ -18,6 +18,9 @@ RewardName = Annotated[
 RewardDescription = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
 ]
+CollectionInstructions = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+]
 PointCost = Annotated[int, Field(ge=0, le=100000)]
 RuleThreshold = Annotated[int, Field(ge=1, le=1000000)]
 
@@ -60,6 +63,7 @@ class RewardCreate(BaseModel):
 
     name: RewardName
     description: RewardDescription | None = None
+    collection_instructions: CollectionInstructions | None = None
     eligibility: EligibilityRule
     point_cost: PointCost = 0
 
@@ -71,6 +75,8 @@ class RewardUpdate(BaseModel):
 
     name: RewardName | None = None
     description: RewardDescription | None = None
+    # Empty string clears stored instructions; omit the field to leave them unchanged.
+    collection_instructions: str | None = None
     eligibility: EligibilityRule | None = None
     point_cost: PointCost | None = None
 
@@ -79,8 +85,21 @@ class RewardUpdate(BaseModel):
         if not self.model_fields_set:
             raise ValueError("Send at least one field to change.")
         for field in self.model_fields_set:
-            if getattr(self, field) is None:
+            value = getattr(self, field)
+            if value is None:
                 raise ValueError(f"{field} cannot be null.")
+        if "collection_instructions" in self.model_fields_set:
+            raw = self.collection_instructions
+            assert raw is not None
+            trimmed = raw.strip()
+            if trimmed == "":
+                self.collection_instructions = ""
+            elif len(trimmed) > 2000:
+                raise ValueError(
+                    "collection_instructions must be at most 2000 characters"
+                )
+            else:
+                self.collection_instructions = trimmed
         return self
 
 
@@ -113,6 +132,7 @@ class RewardAttributes(BaseModel):
     owner_id: str
     name: str
     description: str | None = None
+    collection_instructions: str | None = None
     eligibility: EligibilityRuleAttributes
     point_cost: int
     created_at: datetime
@@ -132,6 +152,8 @@ class ClaimAttributes(BaseModel):
     user_id: str
     # Who claimed it. On the organizer's claims list (BE-63).
     claimant_name: str | None = None
+    reward_name: str | None = None
+    collection_instructions: str | None = None
     # What the claim spent; 0 for a free reward.
     points_spent: int
     claimed_at: datetime

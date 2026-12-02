@@ -12,9 +12,15 @@ from models.users import UserUpdate
 from pwdlib import PasswordHash
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
+from utilities.display_name import format_display_name
 from utilities.settings import DatabaseSettings
 
 logger = logging.getLogger(__name__)
+
+USER_COLUMNS = """
+    user_id, email, name, first_name, last_name, roles, attendance_visibility,
+    created_at, updated_at
+"""
 
 
 class UserNotFoundError(Exception):
@@ -30,10 +36,16 @@ class UserRecord:
     user_id: int
     email: str
     name: str
+    first_name: str | None
+    last_name: str | None
     roles: tuple[UserRole, ...]
     attendance_visibility: AttendanceVisibility
     created_at: datetime
     updated_at: datetime
+
+    @property
+    def display_name(self) -> str:
+        return format_display_name(self.name, self.first_name, self.last_name)
 
 
 @dataclass(frozen=True)
@@ -55,15 +67,17 @@ class UserService:
         try:
             with self.engine.begin() as connection:
                 result = connection.execute(
-                    text(
-                        """
-                        INSERT INTO users (email, name, password_hash)
-                        VALUES (:email, :name, :password_hash)
-                        """
-                    ),
+                    text("""
+                        INSERT INTO users
+                            (email, name, first_name, last_name, password_hash)
+                        VALUES
+                            (:email, :name, :first_name, :last_name, :password_hash)
+                        """),
                     {
                         "email": str(user.email),
                         "name": user.name,
+                        "first_name": user.first_name,
+                        "last_name": user.last_name,
                         "password_hash": password_hash,
                         # "roles": roles,
                     },
@@ -103,13 +117,11 @@ class UserService:
         try:
             with self.engine.begin() as connection:
                 result = connection.execute(
-                    text(
-                        f"""
+                    text(f"""
                         UPDATE users
                         SET {", ".join(assignments)}
                         WHERE user_id = :user_id AND deleted_at IS NULL
-                        """
-                    ),
+                        """),
                     parameters,
                 )
                 if result.rowcount == 0:
@@ -138,14 +150,11 @@ class UserService:
     def get_credentials_by_email(self, email: str) -> UserCredentials | None:
         with self.engine.connect() as connection:
             row = connection.execute(
-                text(
-                    """
-                    SELECT user_id, email, name, password_hash, roles, attendance_visibility,
-                           created_at, updated_at
+                text(f"""
+                    SELECT {USER_COLUMNS}, password_hash
                     FROM users
                     WHERE email = :email AND deleted_at IS NULL
-                    """
-                ),
+                    """),
                 {"email": email},
             ).one_or_none()
         if row is None:
@@ -157,29 +166,93 @@ class UserService:
     def verify_password(self, password: str, password_hash: str) -> bool:
         return self.password_hash.verify(password, password_hash)
 
+    def ensure_user_with_roles(
+        self,
+        *,
+        email: str,
+        name: str,
+        password: str,
+        roles: str,
+        first_name: str | None = None,
+        last_name: str | None = None,
+    ) -> UserRecord:
+        """Create or update a user with an explicit role CSV and password hash.
+
+        Intended for guarded local tooling (e.g. classroom presentation seed).
+        Does not go through UserCreate password length rules — callers must
+        only use this for explicitly allow-listed demo accounts.
+        """
+        password_hash = self.password_hash.hash(password)
+        with self.engine.begin() as connection:
+            existing = connection.execute(
+                text("""
+                    SELECT user_id FROM users
+                    WHERE email = :email AND deleted_at IS NULL
+                    """),
+                {"email": email},
+            ).one_or_none()
+            if existing is None:
+                result = connection.execute(
+                    text("""
+                        INSERT INTO users
+                            (email, name, first_name, last_name, password_hash, roles)
+                        VALUES
+                            (:email, :name, :first_name, :last_name, :password_hash, :roles)
+                        """),
+                    {
+                        "email": email,
+                        "name": name,
+                        "first_name": first_name,
+                        "last_name": last_name,
+                        "password_hash": password_hash,
+                        "roles": roles,
+                    },
+                )
+                user_id = result.lastrowid
+            else:
+                user_id = existing.user_id
+                connection.execute(
+                    text("""
+                        UPDATE users
+                        SET name = :name,
+                            first_name = COALESCE(:first_name, first_name),
+                            last_name = COALESCE(:last_name, last_name),
+                            password_hash = :password_hash,
+                            roles = :roles,
+                            updated_at = CURRENT_TIMESTAMP(6)
+                        WHERE user_id = :user_id AND deleted_at IS NULL
+                        """),
+                    {
+                        "user_id": user_id,
+                        "name": name,
+                        "first_name": first_name,
+                        "last_name": last_name,
+                        "password_hash": password_hash,
+                        "roles": roles,
+                    },
+                )
+            row = self._load_user(connection, user_id)
+        return self._to_record(row)
+
     @staticmethod
     def _find_user(connection, user_id: int):
         return connection.execute(
-            text(
-                """
-                SELECT user_id, email, name, roles, attendance_visibility, created_at, updated_at
+            text(f"""
+                SELECT {USER_COLUMNS}
                 FROM users
                 WHERE user_id = :user_id AND deleted_at IS NULL
-                """
-            ),
+                """),
             {"user_id": user_id},
         ).one_or_none()
 
     @staticmethod
     def _load_user(connection, user_id: int):
         return connection.execute(
-            text(
-                """
-                SELECT user_id, email, name, roles, attendance_visibility, created_at, updated_at
+            text(f"""
+                SELECT {USER_COLUMNS}
                 FROM users
                 WHERE user_id = :user_id AND deleted_at IS NULL
-                """
-            ),
+                """),
             {"user_id": user_id},
         ).one()
 
@@ -193,6 +266,8 @@ class UserService:
             user_id=row.user_id,
             email=row.email,
             name=row.name,
+            first_name=row.first_name,
+            last_name=row.last_name,
             roles=tuple(UserRole(role) for role in row.roles.split(",")),
             attendance_visibility=AttendanceVisibility(row.attendance_visibility),
             created_at=row.created_at,

@@ -126,6 +126,9 @@ def _to_resource(user: UserRecord) -> UserResourceData:
         attributes=UserAttributes(
             email=user.email,
             name=user.name,
+            first_name=user.first_name,
+            last_name=user.last_name,
+            display_name=user.display_name,
             roles=list(user.roles),
             attendance_visibility=user.attendance_visibility,
             created_at=user.created_at,

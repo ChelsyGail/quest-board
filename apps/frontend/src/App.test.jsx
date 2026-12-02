@@ -110,7 +110,7 @@ describe("Loading the profile (QB-47)", () => {
     expect(getCurrentUser).toHaveBeenCalledWith("tok");
 
     finish(USER);
-    expect(await screen.findByLabelText("Name")).toHaveValue("Ada");
+    expect(await screen.findByLabelText("Username")).toHaveValue("Ada");
   });
 
   it("treats a network failure as retryable, not as a logout", async () => {
@@ -128,7 +128,7 @@ describe("Loading the profile (QB-47)", () => {
     expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByLabelText("Name")).toHaveValue("Ada");
+    expect(await screen.findByLabelText("Username")).toHaveValue("Ada");
     expect(getCurrentUser).toHaveBeenCalledTimes(2);
   });
 
@@ -171,7 +171,7 @@ describe("Session handling (QB-45, interim sessionStorage)", () => {
     storeSession({ expiresAt: new Date(Date.now() + 10000).toISOString() });
     render(<App />);
     await act(async () => {});
-    expect(screen.getByLabelText("Name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Username")).toBeInTheDocument();
 
     await act(async () => {
       vi.advanceTimersByTime(16000);
@@ -186,7 +186,7 @@ describe("Session handling (QB-45, interim sessionStorage)", () => {
     storeSession();
     render(<App />);
 
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Username");
     await chooseAccountMenuItem(user, "Log out");
 
     expect(screen.getByText("You have been logged out.")).toBeInTheDocument();
@@ -203,7 +203,7 @@ describe("Session handling (QB-45, interim sessionStorage)", () => {
     await user.type(screen.getByLabelText("Password"), "correct horse battery");
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
-    expect(await screen.findByLabelText("Name")).toHaveValue("Ada");
+    expect(await screen.findByLabelText("Username")).toHaveValue("Ada");
     expect(JSON.parse(sessionStorage.getItem(SESSION_KEY))).toEqual({
       token: "tok",
       userId: "7",
@@ -215,7 +215,7 @@ describe("Session handling (QB-45, interim sessionStorage)", () => {
     const user = userEvent.setup();
     storeSession();
     render(<App />);
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Username");
     await chooseAccountMenuItem(user, "Log out");
 
     login.mockResolvedValue({
@@ -228,7 +228,7 @@ describe("Session handling (QB-45, interim sessionStorage)", () => {
     await user.type(screen.getByLabelText("Password"), "another long password");
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
-    expect(await screen.findByLabelText("Name")).toHaveValue("Grace");
+    expect(await screen.findByLabelText("Username")).toHaveValue("Grace");
     expect(getCurrentUser).toHaveBeenLastCalledWith("tok-2");
   });
 });
@@ -289,7 +289,7 @@ describe("Admin navigation (no Jira key yet)", () => {
     storeSession({ userId: "1" });
     render(<App />);
 
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Username");
     await chooseAccountMenuItem(user, "Role requests");
 
     expect(screen.getByRole("heading", { name: "Role requests" })).toBeInTheDocument();
@@ -297,7 +297,7 @@ describe("Admin navigation (no Jira key yet)", () => {
     expect(await screen.findByText("No pending requests.")).toBeInTheDocument();
 
     await chooseAccountMenuItem(user, "Account settings");
-    expect(screen.getByLabelText("Name")).toHaveValue("Root");
+    expect(screen.getByLabelText("Username")).toHaveValue("Root");
   });
 
   it("does not show the admin entry to non-admins", async () => {
@@ -306,7 +306,7 @@ describe("Admin navigation (no Jira key yet)", () => {
     storeSession();
     render(<App />);
 
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Username");
     await openAccountMenu(user);
     expect(screen.queryByRole("menuitem", { name: "Role requests" })).not.toBeInTheDocument();
     expect(listRoleRequests).not.toHaveBeenCalled();
@@ -318,7 +318,7 @@ describe("Admin navigation (no Jira key yet)", () => {
     storeSession({ userId: "1" });
     render(<App />);
 
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Username");
     await openAccountMenu(user);
     expect(screen.queryByRole("menuitem", { name: "Role requests" })).not.toBeInTheDocument();
   });
@@ -341,7 +341,7 @@ describe("Quest navigation (QB-58, QB-60, QB-90)", () => {
     storeSession();
     render(<App />);
 
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Username");
     expect(screen.queryByRole("button", { name: "Quests" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "My quests" })).not.toBeInTheDocument();
     expect(listPublishedItems).not.toHaveBeenCalled();
@@ -429,7 +429,7 @@ describe("Quest navigation (QB-58, QB-60, QB-90)", () => {
 
     await user.click(screen.getByRole("button", { name: "Quest Grove" }));
     expect(screen.getByRole("heading", { name: "Quest Grove" })).toBeInTheDocument();
-    expect(screen.getByText(/Quest Grove discussions aren't available in this release/)).toBeInTheDocument();
+    expect(screen.getByText(/Quest Grove discussions aren't available in this build/)).toBeInTheDocument();
   });
 
   it("keeps account settings available from the account menu", async () => {
@@ -440,7 +440,7 @@ describe("Quest navigation (QB-58, QB-60, QB-90)", () => {
 
     await screen.findByRole("heading", { name: "What's your next campus adventure?" });
     await chooseAccountMenuItem(user, "Account settings");
-    expect(screen.getByLabelText("Name")).toHaveValue("Ada");
+    expect(screen.getByLabelText("Username")).toHaveValue("Ada");
   });
 
   it("lets an organizer open My items and Create quest", async () => {
@@ -470,7 +470,7 @@ describe("Role-aware navigation (FE-10)", () => {
     storeSession();
     render(<App />);
 
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Username");
     expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Role requests" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /approve/i })).not.toBeInTheDocument();
@@ -484,7 +484,7 @@ describe("Role-aware navigation (FE-10)", () => {
     storeSession({ userId: "1" });
     render(<App />);
 
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Username");
     await chooseAccountMenuItem(user, "Role requests");
     expect(screen.getByRole("heading", { name: "Role requests" })).toBeInTheDocument();
 
@@ -496,7 +496,7 @@ describe("Role-aware navigation (FE-10)", () => {
     expect(await screen.findByText("Roles: Student")).toBeInTheDocument();
     await openAccountMenu(user);
     expect(screen.queryByRole("menuitem", { name: "Role requests" })).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Name")).toHaveValue("Root");
+    expect(screen.getByLabelText("Username")).toHaveValue("Root");
   });
 
   it("shows the admin page in the same wide shell as every other page", async () => {
@@ -506,7 +506,7 @@ describe("Role-aware navigation (FE-10)", () => {
     storeSession({ userId: "1" });
     const { container } = render(<App />);
 
-    await screen.findByLabelText("Name");
+    await screen.findByLabelText("Username");
     await chooseAccountMenuItem(user, "Role requests");
     expect(container.querySelector(".app-main")).toContainElement(
       screen.getByRole("heading", { name: "Role requests" })

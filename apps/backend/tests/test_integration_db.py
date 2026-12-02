@@ -32,13 +32,22 @@ def world():
     def account(label: str, organizer: bool = False) -> dict:
         email = f"it-{run}-{label}@example.com"
         created = client.post(
-            "/users", json={"name": f"IT {label}", "email": email, "password": PASSWORD}
+            "/users",
+            json={
+                "name": f"IT {label}",
+                "first_name": "Integration",
+                "last_name": label.title(),
+                "email": email,
+                "password": PASSWORD,
+            },
         )
         assert created.status_code == 201, created.text
         if organizer:
             with services.user_service.engine.begin() as connection:
                 connection.execute(
-                    text("UPDATE users SET roles = 'student,organizer' WHERE email = :email"),
+                    text(
+                        "UPDATE users SET roles = 'student,organizer' WHERE email = :email"
+                    ),
                     {"email": email},
                 )
         login = client.post("/auth/login", json={"email": email, "password": PASSWORD})
@@ -90,7 +99,10 @@ def test_draft_publish_join_flow(world):
     created = client.post(
         "/quests",
         json=quest_body(
-            world["category"], "Flow quest", "2028-05-02T10:00:00+02:00", "2028-05-02T12:00:00+02:00"
+            world["category"],
+            "Flow quest",
+            "2028-05-02T10:00:00+02:00",
+            "2028-05-02T12:00:00+02:00",
         ),
         headers=world["organizer"],
     )
@@ -104,12 +116,19 @@ def test_draft_publish_join_flow(world):
 
     # Drafts are invisible to students and cannot be joined.
     assert client.get(f"/items/{item_id}", headers=world["student"]).status_code == 404
-    assert client.post(f"/items/{item_id}/join", headers=world["student"]).status_code == 404
+    assert (
+        client.post(f"/items/{item_id}/join", headers=world["student"]).status_code
+        == 404
+    )
 
     # Another organizer can neither publish nor edit it.
-    other_publish = client.post(f"/items/{item_id}/publish", headers=world["other_organizer"])
+    other_publish = client.post(
+        f"/items/{item_id}/publish", headers=world["other_organizer"]
+    )
     other_edit = client.patch(
-        f"/items/{item_id}", json={"title": "Hijacked"}, headers=world["other_organizer"]
+        f"/items/{item_id}",
+        json={"title": "Hijacked"},
+        headers=world["other_organizer"],
     )
     assert other_publish.status_code == other_edit.status_code == 403
     assert other_publish.json()["errors"][0]["code"] == "item_not_owned"
@@ -136,10 +155,14 @@ def test_draft_publish_join_flow(world):
     entry = next(e for e in participations["data"] if e["id"] == item_id)
     assert entry["attributes"]["participation"]["status"] == "joined"
 
-    participants = client.get(f"/items/{item_id}/participants", headers=world["organizer"])
+    participants = client.get(
+        f"/items/{item_id}/participants", headers=world["organizer"]
+    )
     assert participants.json()["meta"]["count"] == 1
     assert (
-        client.get(f"/items/{item_id}/participants", headers=world["other_organizer"]).status_code
+        client.get(
+            f"/items/{item_id}/participants", headers=world["other_organizer"]
+        ).status_code
         == 403
     )
 
@@ -160,7 +183,12 @@ def test_pages_cover_every_matching_item_once(world):
     for page in (1, 2, 3):
         body = client.get(
             "/items",
-            params={"category": world["category"], "q": "Paged", "page": page, "page_size": 10},
+            params={
+                "category": world["category"],
+                "q": "Paged",
+                "page": page,
+                "page_size": 10,
+            },
             headers=world["student"],
         ).json()
         assert body["meta"]["page"]["total_items"] == 25
@@ -190,7 +218,10 @@ def test_local_day_window_across_daylight_saving_change(world):
         world, "DST next day", "2028-03-27T00:30:00+02:00", "2028-03-27T01:30:00+02:00"
     )
     day_before = create_published(
-        world, "DST day before", "2028-03-25T22:00:00+01:00", "2028-03-25T23:00:00+01:00"
+        world,
+        "DST day before",
+        "2028-03-25T22:00:00+01:00",
+        "2028-03-25T23:00:00+01:00",
     )
 
     body = client.get(
@@ -238,16 +269,16 @@ def _count(services, sql: str, **params) -> int:
         return connection.execute(text(sql), params).scalar_one()
 
 
-def _set_participation_status(services, user_id: int, item_id: int, status_value: str) -> None:
+def _set_participation_status(
+    services, user_id: int, item_id: int, status_value: str
+) -> None:
     with services.participation_service.engine.begin() as connection:
         updated = connection.execute(
-            text(
-                """
+            text("""
                 UPDATE participations
                 SET status = :status
                 WHERE user_id = :user_id AND item_id = :item_id
-                """
-            ),
+                """),
             {"status": status_value, "user_id": user_id, "item_id": int(item_id)},
         ).rowcount
         assert updated == 1
@@ -262,9 +293,18 @@ def test_leave_item_removes_membership_but_keeps_nonempty_group(world):
         "2028-07-01T10:00:00+02:00",
         "2028-07-01T12:00:00+02:00",
     )
-    assert client.post(f"/items/{item_id}/join", headers=world["student"]).status_code == 201
-    assert client.post(f"/items/{item_id}/join", headers=world["student_b"]).status_code == 201
-    assert client.put(f"/items/{item_id}/saved", headers=world["student"]).status_code == 204
+    assert (
+        client.post(f"/items/{item_id}/join", headers=world["student"]).status_code
+        == 201
+    )
+    assert (
+        client.post(f"/items/{item_id}/join", headers=world["student_b"]).status_code
+        == 201
+    )
+    assert (
+        client.put(f"/items/{item_id}/saved", headers=world["student"]).status_code
+        == 204
+    )
 
     created = client.post(
         f"/items/{item_id}/groups",
@@ -274,7 +314,9 @@ def test_leave_item_removes_membership_but_keeps_nonempty_group(world):
     assert created.status_code == 201, created.text
     group_id = created.json()["data"]["id"]
     assert (
-        client.post(f"/groups/{group_id}/members", headers=world["student_b"]).status_code
+        client.post(
+            f"/groups/{group_id}/members", headers=world["student_b"]
+        ).status_code
         == 204
     )
 
@@ -345,7 +387,10 @@ def test_leave_item_closes_group_when_last_member(world):
         "2028-07-02T10:00:00+02:00",
         "2028-07-02T12:00:00+02:00",
     )
-    assert client.post(f"/items/{item_id}/join", headers=world["student"]).status_code == 201
+    assert (
+        client.post(f"/items/{item_id}/join", headers=world["student"]).status_code
+        == 201
+    )
     created = client.post(
         f"/items/{item_id}/groups",
         json={"name": f"solo-{world['run']}"},
@@ -354,7 +399,10 @@ def test_leave_item_closes_group_when_last_member(world):
     assert created.status_code == 201, created.text
     group_id = int(created.json()["data"]["id"])
 
-    assert client.delete(f"/items/{item_id}/join", headers=world["student"]).status_code == 204
+    assert (
+        client.delete(f"/items/{item_id}/join", headers=world["student"]).status_code
+        == 204
+    )
     assert (
         _count(
             services,
@@ -390,11 +438,23 @@ def test_leave_item_without_group_and_leave_event(world):
     )
     student_id = _user_id_from_auth(services, world["student"])
 
-    assert client.post(f"/items/{quest_id}/join", headers=world["student"]).status_code == 201
-    assert client.post(f"/items/{event_id}/join", headers=world["student"]).status_code == 201
+    assert (
+        client.post(f"/items/{quest_id}/join", headers=world["student"]).status_code
+        == 201
+    )
+    assert (
+        client.post(f"/items/{event_id}/join", headers=world["student"]).status_code
+        == 201
+    )
 
-    assert client.delete(f"/items/{quest_id}/join", headers=world["student"]).status_code == 204
-    assert client.delete(f"/items/{event_id}/join", headers=world["student"]).status_code == 204
+    assert (
+        client.delete(f"/items/{quest_id}/join", headers=world["student"]).status_code
+        == 204
+    )
+    assert (
+        client.delete(f"/items/{event_id}/join", headers=world["student"]).status_code
+        == 204
+    )
 
     assert (
         _count(
@@ -435,8 +495,14 @@ def test_refused_leave_preserves_participation_membership_and_saved(world):
         "2028-07-04T12:00:00+02:00",
     )
     student_id = _user_id_from_auth(services, world["student"])
-    assert client.post(f"/items/{item_id}/join", headers=world["student"]).status_code == 201
-    assert client.put(f"/items/{item_id}/saved", headers=world["student"]).status_code == 204
+    assert (
+        client.post(f"/items/{item_id}/join", headers=world["student"]).status_code
+        == 201
+    )
+    assert (
+        client.put(f"/items/{item_id}/saved", headers=world["student"]).status_code
+        == 204
+    )
     created = client.post(
         f"/items/{item_id}/groups",
         json={"name": f"locked-{world['run']}"},
@@ -487,7 +553,9 @@ def test_refused_leave_preserves_participation_membership_and_saved(world):
     )
 
 
-def test_leave_item_rolls_back_membership_when_participation_delete_fails(world, monkeypatch):
+def test_leave_item_rolls_back_membership_when_participation_delete_fails(
+    world, monkeypatch
+):
     client = world["client"]
     services = world["services"]
     item_id = create_published(
@@ -497,7 +565,10 @@ def test_leave_item_rolls_back_membership_when_participation_delete_fails(world,
         "2028-07-05T12:00:00+02:00",
     )
     student_id = _user_id_from_auth(services, world["student"])
-    assert client.post(f"/items/{item_id}/join", headers=world["student"]).status_code == 201
+    assert (
+        client.post(f"/items/{item_id}/join", headers=world["student"]).status_code
+        == 201
+    )
     created = client.post(
         f"/items/{item_id}/groups",
         json={"name": f"rollback-{world['run']}"},
@@ -576,8 +647,14 @@ def test_concurrent_leave_item_membership_changes(world):
         "2028-07-06T10:00:00+02:00",
         "2028-07-06T12:00:00+02:00",
     )
-    assert client.post(f"/items/{item_id}/join", headers=world["student"]).status_code == 201
-    assert client.post(f"/items/{item_id}/join", headers=world["student_b"]).status_code == 201
+    assert (
+        client.post(f"/items/{item_id}/join", headers=world["student"]).status_code
+        == 201
+    )
+    assert (
+        client.post(f"/items/{item_id}/join", headers=world["student_b"]).status_code
+        == 201
+    )
     created = client.post(
         f"/items/{item_id}/groups",
         json={"name": f"race-{world['run']}"},
@@ -586,7 +663,9 @@ def test_concurrent_leave_item_membership_changes(world):
     assert created.status_code == 201, created.text
     group_id = int(created.json()["data"]["id"])
     assert (
-        client.post(f"/groups/{group_id}/members", headers=world["student_b"]).status_code
+        client.post(
+            f"/groups/{group_id}/members", headers=world["student_b"]
+        ).status_code
         == 204
     )
 
@@ -739,3 +818,174 @@ def test_proof_rejects_unsupported_type_and_text_only_ok(world):
     )
     assert text_only.status_code == 201, text_only.text
     assert text_only.json()["data"]["attributes"]["media"] == []
+
+
+def test_discussions_grove_and_quest_space_acl(world):
+    """MySQL-backed Grove persistence + quest active/submitted spoiler ACL."""
+    client = world["client"]
+    run = world["run"]
+    marker = f"Grove IT {run}"
+
+    unauth = client.get("/discussions/grove/threads")
+    assert unauth.status_code == 401
+
+    created = client.post(
+        "/discussions/grove/threads",
+        headers=world["student"],
+        json={
+            "title": marker,
+            "category": "campus-life",
+            "body": f"Hello from student A ({run})",
+        },
+    )
+    assert created.status_code == 201, created.text
+    thread_id = created.json()["data"]["id"]
+    assert created.json()["data"]["attributes"]["author"]["id"]
+
+    listed_b = client.get(
+        "/discussions/grove/threads",
+        headers=world["student_b"],
+        params={"q": marker, "page[size]": 50},
+    )
+    assert listed_b.status_code == 200, listed_b.text
+    ids = [row["id"] for row in listed_b.json()["data"]]
+    assert thread_id in ids
+
+    reply = client.post(
+        f"/discussions/threads/{thread_id}/replies",
+        headers=world["student_b"],
+        json={"body": f"Reply from B ({run})"},
+    )
+    assert reply.status_code == 201, reply.text
+
+    detail = client.get(f"/discussions/threads/{thread_id}", headers=world["student"])
+    assert detail.status_code == 200
+    bodies = [row["attributes"]["body"] for row in detail.json()["meta"]["replies"]]
+    assert f"Reply from B ({run})" in bodies
+
+    whitespace = client.post(
+        "/discussions/grove/threads",
+        headers=world["student"],
+        json={"title": "Valid title here", "category": "general", "body": "   "},
+    )
+    assert whitespace.status_code == 422
+
+    item_id = create_published(
+        world,
+        f"Discussion ACL {run}",
+        "2028-09-01T10:00:00+02:00",
+        "2028-09-01T12:00:00+02:00",
+    )
+    other_item = create_published(
+        world,
+        f"Other quest {run}",
+        "2028-09-02T10:00:00+02:00",
+        "2028-09-02T12:00:00+02:00",
+    )
+
+    # Non-member cannot read/post either space.
+    denied = client.get(
+        f"/discussions/quests/{item_id}/spaces/active/threads",
+        headers=world["student"],
+    )
+    assert denied.status_code == 403
+    assert denied.json()["errors"][0]["code"] == "not_a_member"
+
+    joined = client.post(f"/items/{item_id}/join", headers=world["student"])
+    assert joined.status_code == 201, joined.text
+    participation_id = joined.json()["data"]["id"]
+
+    # Joined group peer has independent access (student_b not joined yet).
+    peer_denied = client.get(
+        f"/discussions/quests/{item_id}/spaces/active/threads",
+        headers=world["student_b"],
+    )
+    assert peer_denied.status_code == 403
+
+    active_thread = client.post(
+        f"/discussions/quests/{item_id}/spaces/active/threads",
+        headers=world["student"],
+        json={
+            "title": f"Active tip {run}",
+            "category": "tips",
+            "body": "Pre-proof coordination",
+        },
+    )
+    assert active_thread.status_code == 201, active_thread.text
+    active_id = active_thread.json()["data"]["id"]
+
+    submitted_before = client.get(
+        f"/discussions/quests/{item_id}/spaces/submitted/threads",
+        headers=world["student"],
+    )
+    assert submitted_before.status_code == 403
+    assert submitted_before.json()["errors"][0]["code"] == "scope_access_denied"
+
+    proof = client.post(
+        f"/participations/{participation_id}/submissions",
+        headers=world["student"],
+        json={"text": f"Proof for discussion ACL {run}"},
+    )
+    assert proof.status_code == 201, proof.text
+
+    # Confirmed proof flips spaces; direct active list/detail/reply denied.
+    active_after = client.get(
+        f"/discussions/quests/{item_id}/spaces/active/threads",
+        headers=world["student"],
+    )
+    assert active_after.status_code == 403
+    assert active_after.json()["errors"][0]["code"] == "scope_access_denied"
+
+    active_detail = client.get(
+        f"/discussions/threads/{active_id}", headers=world["student"]
+    )
+    assert active_detail.status_code == 403
+
+    active_reply = client.post(
+        f"/discussions/threads/{active_id}/replies",
+        headers=world["student"],
+        json={"body": "Should not post"},
+    )
+    assert active_reply.status_code == 403
+
+    submitted_ok = client.post(
+        f"/discussions/quests/{item_id}/spaces/submitted/threads",
+        headers=world["student"],
+        json={
+            "title": f"Submitted note {run}",
+            "category": "general",
+            "body": "Spoilers ok after proof",
+        },
+    )
+    assert submitted_ok.status_code == 201, submitted_ok.text
+    submitted_id = submitted_ok.json()["data"]["id"]
+
+    # Other quest member cannot use this thread id.
+    client.post(f"/items/{other_item}/join", headers=world["student_b"])
+    cross = client.get(
+        f"/discussions/threads/{submitted_id}", headers=world["student_b"]
+    )
+    assert cross.status_code == 403
+
+    # Reject keeps submitted; does not reopen active.
+    services = world["services"]
+    with services.user_service.engine.begin() as connection:
+        connection.execute(
+            text(
+                "UPDATE participations SET status = 'rejected' "
+                "WHERE participation_id = :pid"
+            ),
+            {"pid": int(participation_id)},
+        )
+
+    still_submitted = client.get(
+        f"/discussions/quests/{item_id}/spaces/submitted/threads",
+        headers=world["student"],
+    )
+    assert still_submitted.status_code == 200
+    still_active = client.get(
+        f"/discussions/quests/{item_id}/spaces/active/threads",
+        headers=world["student"],
+    )
+    assert still_active.status_code == 403
+    assert still_active.json()["errors"][0]["code"] == "scope_access_denied"

@@ -1,13 +1,24 @@
 # QuestBoard release candidate report
 
-**Date:** 2026-11-25  
-**Branch:** `taha-final-sprint-integration`  
-**Product tip incorporated in team `main`:** `7744455cf5ae2281d43df665d28429024e360aab` (via merged PR **#25**)  
-**Verification HEAD (this report):** tip of `taha-rc-hosting-handoff` (docs/hosting handoff; product RC remains `7744455` / PR #25)  
-**Team base:** `ChelsyGail/quest-board` `main` (includes merge commit `2700dbe` for PR #25)  
-**Prior independent review:** Antigravity accepted in-scope delivery on `7744455` (local summary under `.gemini/antigravity/brain/…/QUESTBOARD_REVIEW_SUMMARY.md`).  
-**Product PR:** https://github.com/ChelsyGail/quest-board/pull/25 — **merged**.  
-**Follow-up PR (this handoff):** https://github.com/ChelsyGail/quest-board/pull/26 — open; do not auto-merge.
+**Date:** 2026-11-29 (classroom delivery candidate)
+**Branch:** `taha-classroom-release`
+**Active PR:** https://github.com/ChelsyGail/quest-board/pull/27 — **open; do not auto-merge**
+**Prior product tip on team `main`:** `7744455` / merge `2700dbe` via PR **#25**
+**This candidate adds:** classroom Sites/tunnel tooling, Grove discussions live flag path, presentation-feedback (separate names, password strength UI, reward collection instructions).
+**Detailed test log:** `docs/FINAL_TESTING_REPORT.md`
+**Follow-up PRs:** #24 and #26 are **superseded / largely superseded** by #27 — do not dual-merge.
+
+---
+
+## Historical note (2026-11-25 hosting handoff)
+
+**Branch then:** `taha-final-sprint-integration` / `taha-rc-hosting-handoff`
+**Product tip incorporated in team `main`:** `7744455cf5ae2281d43df665d28429024e360aab` (via merged PR **#25**)
+**Verification HEAD (then):** tip of `taha-rc-hosting-handoff`
+**Team base:** `ChelsyGail/quest-board` `main` (includes merge commit `2700dbe` for PR #25)
+**Prior independent review:** Antigravity accepted in-scope delivery on `7744455`.
+**Product PR:** https://github.com/ChelsyGail/quest-board/pull/25 — **merged**.
+**Follow-up PR #26:** open historically; content folded into #27 classroom release.
 
 ## Feature checklist
 

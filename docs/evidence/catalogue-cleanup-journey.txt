@@ -1,0 +1,34 @@
+PASS	API health	200
+PASS	admin login	200
+PASS	mod login	200
+PASS	Maya login	200
+PASS	Jules login	200
+PASS	Samira login	200
+PASS	Alex login	200
+PASS	signup short pw 422	422
+PASS	signup first/last	201
+PASS	new student token	
+PASS	browse catalogue	200
+PASS	no test titles visible	Library Quiet Hours Patrol|Campus Clean-Up Challenge|Seine Cleanup Walk|International Coffee Meetup|Campus Photo Walk|Study Skills Workshop|Welcome Desk Shift|Pick-Up Football at Combes Field|Discover Paris: Hidden Bookshops Walk|Student Art Showcase|Greenhouse Plant Care|Open Mic at Combes|Career Coffee Morning
+PASS	required prototype quests present	[]
+PASS	search Bookshops	200
+PASS	filter Sports	200
+PASS	quest details Study Skills	200
+PASS	join Study Skills	201
+PASS	discussion active after join	200
+PASS	create discussion	201
+PASS	join Clean-Up	201
+PASS	My Quests	200
+PASS	submitted space blocked pre-proof	403
+PASS	proof upload	201
+FAIL	submit proof	404
+FAIL	submitted space after proof	403
+PASS	points endpoint	200
+PASS	rewards list	200
+PASS	rewards polished names	['Combes Sticker', 'Front Desk Thank-You Pack', 'Library Late Pass', 'QuestBoard Sticker Pack', 'Campus Café Voucher']
+PASS	moderation queue	200
+FAIL	moderator approve	no sub_id
+PASS	admin role-requests	200
+PASS	reward claim/duplicate path	409
+PASS	collection instructions on reward	Pick up at the Combes info table when staffed, or ask Student Life.
+FAILS=3

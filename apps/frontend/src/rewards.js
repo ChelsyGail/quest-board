@@ -115,15 +115,29 @@ function viewerEligibility(viewer) {
   return "requirements_unmet";
 }
 
+export const MISSING_COLLECTION_INSTRUCTIONS =
+  "Your claim is recorded. Collection instructions have not been provided yet. Contact the organizer for details.";
+
+export function collectionInstructionsText(instructions) {
+  const trimmed = typeof instructions === "string" ? instructions.trim() : "";
+  return trimmed || MISSING_COLLECTION_INSTRUCTIONS;
+}
+
 function mapReward(resource) {
   const a = resource.attributes || resource;
   const viewer = a.viewer || null;
   const eligibilityRule = a.eligibility || null;
+  const collectionInstructions =
+    a.collection_instructions ?? a.collectionInstructions ?? null;
   return {
     id: String(resource.id ?? a.id),
     title: a.name || a.title || "",
     name: a.name || a.title || "",
     description: a.description || "",
+    collectionInstructions:
+      typeof collectionInstructions === "string" && collectionInstructions.trim()
+        ? collectionInstructions.trim()
+        : null,
     costPoints: a.point_cost ?? a.cost_points ?? a.costPoints ?? 0,
     pointCost: a.point_cost ?? a.cost_points ?? a.costPoints ?? 0,
     requirements: formatEligibilityRule(eligibilityRule),
@@ -140,12 +154,19 @@ function mapReward(resource) {
 
 function mapClaim(resource) {
   const a = resource.attributes || resource;
+  const collectionInstructions =
+    a.collection_instructions ?? a.collectionInstructions ?? null;
   return {
     id: String(resource.id ?? ""),
     rewardId: a.reward_id != null ? String(a.reward_id) : "",
     userId: a.user_id != null ? String(a.user_id) : "",
     name: a.claimant_name || a.name || "",
     claimantName: a.claimant_name || a.name || "",
+    rewardName: a.reward_name || a.rewardName || "",
+    collectionInstructions:
+      typeof collectionInstructions === "string" && collectionInstructions.trim()
+        ? collectionInstructions.trim()
+        : null,
     pointsSpent: a.points_spent ?? null,
     claimedAt: a.claimed_at || a.claimedAt || null,
     availablePoints: a.available_points ?? null,
@@ -254,6 +275,9 @@ function liveClient(session) {
           body: {
             name: fields.name || fields.title,
             description: fields.description || null,
+            collection_instructions: fields.collectionInstructions
+              ? String(fields.collectionInstructions).trim()
+              : null,
             eligibility: buildEligibilityPayload(fields),
             point_cost: Number(fields.pointCost ?? fields.costPoints ?? 0),
           },
@@ -310,6 +334,7 @@ function demoClient(session) {
         {
           title: fields.name || fields.title,
           description: fields.description,
+          collectionInstructions: fields.collectionInstructions,
           costPoints: fields.pointCost ?? fields.costPoints,
           requirements: fields.requirements || formatEligibilityRule(buildEligibilityPayload(fields)),
           requiresApprovedQuest: fields.ruleType === "approved_quests",

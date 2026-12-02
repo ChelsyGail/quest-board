@@ -16,11 +16,11 @@ export function PrototypeNotice() {
 export function DiscussionsUnavailable({ what = "Discussions" }) {
   return (
     <div className="panel-state discussion-unavailable">
-      <p className="eyebrow">Coming soon</p>
+      <p className="eyebrow">Not enabled</p>
       <p>
-        {what} aren't available in this release. Discussion routes exist on the
-        backend but stay turned off until Grove is independently accepted — keep
-        both discussion demo and API flags false.
+        {what} aren't available in this build. Turn on the live discussion API flag
+        (and keep the sample demo flag off) when the QuestBoard discussion service
+        is ready for this environment.
       </p>
     </div>
   );

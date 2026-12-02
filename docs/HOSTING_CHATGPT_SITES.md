@@ -90,3 +90,9 @@ Until that dedicated build exists, **Option A is the hosting path for the real a
 2. Point Sites (or any static host) at `apps/frontend/dist` built with live flags and the public API origin.
 3. Keep discussion flags false until Grove acceptance.
 4. Treat any browser-only sample UI as a separate demo, never as completed integration.
+
+---
+
+## Classroom demo (laptop + Sites + tunnel)
+
+See **`DEMO_START.md`** and `scripts/start-demo.sh` / `check-demo.sh` / `stop-demo.sh` for the ChatGPT Sites + HTTPS API tunnel workflow. MySQL stays on the laptop; only the API is tunneled.

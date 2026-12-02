@@ -1,0 +1,27 @@
+---
+description: QuestBoard classroom demo start/check/stop operating instructions
+alwaysApply: true
+---
+
+# Classroom demo operations
+
+Authoritative runbook: **`DEMO_START.md`**. Runtime truth after changes: untracked **`CHATGPT_HANDOFF.md`** (newest section first).
+
+## Agent command meanings
+
+| User says | Do this |
+|---|---|
+| **startup** / **start the demo** | Run the complete safe startup + verification in `DEMO_START.md` / `scripts/start-demo.sh` + `scripts/check-demo.sh`. No repeated config questions when `scripts/demo.env` and `.devcontainer/.env` already exist. |
+| **check the demo** | Read-only health via `scripts/check-demo.sh`. Report LOCAL READY, PUBLIC API READY, FRONTEND ALIGNED, DEMO VERIFIED separately. |
+| **stop the demo** | `scripts/stop-demo.sh` or `Stop QuestBoard.command` only — verified demo-owned PIDs. Preserve DB, uploads, backups, logs. |
+
+## Hard rules
+
+- Do **not** start the Vite DEV server for the normal public demo (Sites hosts production `dist/`).
+- Discover the **current** public API URL from runtime (`var/demo-run/api-public-url.txt` + live `/health`); never reuse a historical tunnel URL as truth.
+- Quick tunnels can change; if the URL changes, rebuild Sites and only claim visitors ready after FRONTEND ALIGNED is YES.
+- Never wipe/reseed MySQL, delete volumes, or kill unrelated processes as recovery.
+- Do not merge PRs, force-push, or change branches as part of routine startup.
+- Never print or commit secrets from `scripts/demo.env`, `.devcontainer/.env`, or `docs/presentation/ACCOUNTS.local.md`.
+
+Shortcuts: `Start QuestBoard.command` / `Stop QuestBoard.command` in the repo root.
