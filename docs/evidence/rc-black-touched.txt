@@ -1,0 +1,12 @@
+reformatted tests/test_reward_collection_instructions.py
+reformatted src/models/reward.py
+reformatted tests/test_classroom_demo_auth.py
+reformatted src/services/user_service.py
+reformatted tests/test_user_name_parts.py
+reformatted src/services/reward_service.py
+reformatted src/services/discussion_service.py
+reformatted src/jobs/seed_presentation.py
+reformatted tests/test_integration_db.py
+
+All done! ✨ 🍰 ✨
+9 files reformatted, 4 files left unchanged.

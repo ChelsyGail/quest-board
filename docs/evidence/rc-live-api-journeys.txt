@@ -1,0 +1,31 @@
+RC live API journeys — 2026-11-29 ~21:10 UTC
+Local API: http://127.0.0.1:8010
+Public API: https://adapted-sit-beach-flux.trycloudflare.com
+DB: questboard_presentation (after 0022/0023; users/rewards counts preserved)
+
+PASS local /health
+PASS CORS Access-Control-Allow-Origin: * for Origin https://questboard.tahakhorchani.chatgpt.site
+PASS public /health (system DNS intermittently fails on *.trycloudflare.com; dig@1.1.1.1 + direct fetch OK)
+PASS student/organizer/moderator/admin story logins (Maya/Jules/Samira/Alex)
+PASS classroom admin/mod short-password aliases
+PASS legacy display_name falls back to username before name-part confirm
+PASS signup with first/last (accents/hyphen/apostrophe) + display_name
+PASS short signup password rejected (422)
+PASS profile first/last confirm; username update rejected (422)
+PASS password-change rejects short passwords (422)
+PASS quest create/publish/join/leave(DELETE /items/{id}/join)/rejoin
+PASS catalogue search/filter/detail
+PASS My Quests /me/participations
+PASS discussion create/list; unjoined user 403; submitted space 403 before proof, 200 after proof
+PASS proof text reject → resubmit → approve
+PASS proof raw PNG upload (Content-Type: image/png)
+PASS achievements after approval
+PASS reward create with collection_instructions; claim returns instructions; duplicate claim 409
+PASS reward without instructions returns null collection_instructions (FE shows honest fallback)
+PASS moderator queue accessible
+
+BLOCKED / NOT FULLY RE-TESTED THIS TURN
+- Phone on mobile data (not available)
+- Browser UI desktop/phone-width visual walkthrough of Sites-published bundle (artifact prepared; Sites upload pending)
+- GIF reject / HEIC / large video boundary (prior RC evidence; not re-run)
+- Logout is client session clear (verified by prior FE tests; not re-asserted here)

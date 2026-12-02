@@ -37,8 +37,10 @@ function renderSignup() {
   return props;
 }
 
-async function fillForm(user, { name = "  Ada  ", email = " ada@aup.edu ", password = PASSWORD, confirm = password } = {}) {
-  if (name) await user.type(screen.getByLabelText("Name"), name);
+async function fillForm(user, { name = "  Ada  ", firstName = "Ada", lastName = "Lovelace", email = " ada@aup.edu ", password = PASSWORD, confirm = password } = {}) {
+  if (name) await user.type(screen.getByLabelText("Username"), name);
+  if (firstName) await user.type(screen.getByLabelText("First name"), firstName);
+  if (lastName) await user.type(screen.getByLabelText("Last name"), lastName);
   if (email) await user.type(screen.getByLabelText("Email"), email);
   if (password) await user.type(screen.getByLabelText("Password"), password);
   if (confirm) await user.type(screen.getByLabelText("Confirm password"), confirm);
@@ -56,10 +58,19 @@ describe("Signup validation (QB-167)", () => {
     const user = userEvent.setup();
     renderSignup();
 
-    await fillForm(user, { name: "", email: "not-an-email", password: "short", confirm: "other" });
+    await fillForm(user, {
+      name: "",
+      firstName: "",
+      lastName: "",
+      email: "not-an-email",
+      password: "short",
+      confirm: "other",
+    });
     await submit(user);
 
-    expect(screen.getByText("Please enter your name.")).toBeInTheDocument();
+    expect(screen.getByText("Please enter a username.")).toBeInTheDocument();
+    expect(screen.getByText("Please enter your first name.")).toBeInTheDocument();
+    expect(screen.getByText("Please enter your last name.")).toBeInTheDocument();
     expect(screen.getByText("Please enter a valid email address.")).toBeInTheDocument();
     expect(screen.getByText("Password must be at least 12 characters.")).toBeInTheDocument();
     expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
@@ -67,6 +78,14 @@ describe("Signup validation (QB-167)", () => {
     expect(login).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Email")).toHaveValue("not-an-email");
     expect(screen.getByLabelText("Password")).toHaveValue("short");
+  });
+
+  it("shows a strength estimate separate from the 12-character requirement", async () => {
+    const user = userEvent.setup();
+    renderSignup();
+    await user.type(screen.getByLabelText("Password"), "aaaaaaaaaaaa");
+    expect(screen.getByText(/Estimated strength:/i)).toBeInTheDocument();
+    expect(screen.getByText(/characters met/i)).toBeInTheDocument();
   });
 
   it("rejects passwords over 128 characters without a request", async () => {
@@ -104,7 +123,7 @@ describe("Signup validation (QB-167)", () => {
 
     await waitFor(() => expect(props.onAuthenticated).toHaveBeenCalledWith(SESSION, "Your account was created."));
     expect(registerUser).toHaveBeenCalledTimes(1);
-    expect(registerUser.mock.calls[0]).toEqual(["Ada", "ada@aup.edu", PASSWORD]);
+    expect(registerUser.mock.calls[0]).toEqual(["Ada", "ada@aup.edu", PASSWORD, { firstName: "Ada", lastName: "Lovelace" }]);
     expect(login).toHaveBeenCalledWith("ada@aup.edu", PASSWORD);
     expect(createRoleRequest).not.toHaveBeenCalled();
   });
@@ -123,13 +142,13 @@ describe("Signup validation (QB-167)", () => {
     await submit(user);
 
     await waitFor(() => expect(props.onAuthenticated).toHaveBeenCalled());
-    expect(registerUser.mock.calls[0]).toEqual(["Ada", "ada.lovelace@gmail.com", PASSWORD]);
+    expect(registerUser.mock.calls[0]).toEqual(["Ada", "ada.lovelace@gmail.com", PASSWORD, { firstName: "Ada", lastName: "Lovelace" }]);
     expect(login).toHaveBeenCalledWith("ada.lovelace@gmail.com", PASSWORD);
   });
 
-  it("says the name is the username and can't be changed later (QB-169)", () => {
+  it("says the username can't be changed later (QB-169)", () => {
     renderSignup();
-    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
+    expect(screen.getByLabelText("Username")).toHaveAccessibleDescription(
       "This is your QuestBoard username. It can't be changed later."
     );
   });
@@ -226,7 +245,7 @@ describe("Signup validation (QB-167)", () => {
         "We couldn't confirm whether your account was created. Couldn't get a response. " +
           "Logging in with these details didn't work either, so you can try again."
       );
-      expect(screen.getByLabelText("Name")).toHaveValue("  Ada  ");
+      expect(screen.getByLabelText("Username")).toHaveValue("  Ada  ");
       expect(screen.getByRole("button", { name: "Sign up" })).toBeEnabled();
       expect(props.onAuthenticated).not.toHaveBeenCalled();
     });
@@ -287,7 +306,7 @@ describe("Role requests at signup (QB-48)", () => {
     await submit(user);
 
     await waitFor(() => expect(props.onAuthenticated).toHaveBeenCalled());
-    expect(registerUser.mock.calls[0]).toEqual(["Ada", "ada@aup.edu", PASSWORD]);
+    expect(registerUser.mock.calls[0]).toEqual(["Ada", "ada@aup.edu", PASSWORD, { firstName: "Ada", lastName: "Lovelace" }]);
     expect(createRoleRequest).toHaveBeenCalledTimes(1);
     expect(createRoleRequest).toHaveBeenCalledWith("organizer", "I run the chess club", "tok");
     const [, message] = props.onAuthenticated.mock.calls[0];

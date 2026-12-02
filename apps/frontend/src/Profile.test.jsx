@@ -22,7 +22,7 @@ vi.mock("./api.js", async (importOriginal) => {
 });
 
 const SESSION = { token: "tok", userId: "7", expiresAt: "2099-01-01T00:00:00Z" };
-const PROFILE = { id: "7", name: "Ada", email: "ada@aup.edu", roles: ["student"] };
+const PROFILE = { id: "7", name: "Ada", firstName: "Ada", lastName: "Lovelace", displayName: "Ada Lovelace", email: "ada@aup.edu", roles: ["student"] };
 const NEW_PASSWORD = " a brand new pass ";
 
 function renderProfile({ session = SESSION, profile = PROFILE } = {}) {
@@ -49,9 +49,11 @@ describe("Profile details (QB-47)", () => {
   it("shows the signed-in user's name, email and roles from the profile", () => {
     renderProfile({ profile: { ...PROFILE, roles: ["student", "organizer"] } });
 
-    expect(screen.getByLabelText("Name")).toHaveValue("Ada");
+    expect(screen.getByLabelText("Username")).toHaveValue("Ada");
+    expect(screen.getByLabelText("First name")).toHaveValue("Ada");
+    expect(screen.getByLabelText("Last name")).toHaveValue("Lovelace");
     expect(screen.getByLabelText("Email")).toHaveValue("ada@aup.edu");
-    expect(screen.getByText(/Signed in as/)).toHaveTextContent("Signed in as Ada");
+    expect(screen.getByText(/Signed in as/)).toHaveTextContent("Signed in as Ada Lovelace");
     expect(screen.getByText(/^Roles:/)).toHaveTextContent("Roles: Student, Organizer");
   });
 
@@ -64,7 +66,8 @@ describe("Profile details (QB-47)", () => {
     expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/user id/i)).not.toBeInTheDocument();
-    expect(screen.getAllByRole("textbox")).toHaveLength(2);
+    // Username (read-only), first name, last name, email.
+    expect(screen.getAllByRole("textbox")).toHaveLength(4);
   });
 
   it("explains when the backend has no /users/me and sends only entered fields", async () => {
@@ -74,11 +77,13 @@ describe("Profile details (QB-47)", () => {
 
     expect(screen.getByText(/the server doesn't support it yet/)).toBeInTheDocument();
     expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/name/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
     expect(screen.getByLabelText("New email")).toHaveValue("");
 
     await save(user);
-    expect(within(form()).getByRole("alert")).toHaveTextContent("Enter a new email or password.");
+    expect(within(form()).getByRole("alert")).toHaveTextContent(
+      "Enter a new email, name, or password."
+    );
     expect(updateUser).not.toHaveBeenCalled();
 
     await user.type(screen.getByLabelText("New email"), "ada@example.com");
@@ -108,18 +113,50 @@ describe("Profile details (QB-47)", () => {
 });
 
 describe("Username can't be changed (QB-169)", () => {
-  it("shows the name read-only and explains it can't be changed", async () => {
+  it("shows the username read-only and explains it can't be changed", async () => {
     const user = userEvent.setup();
     renderProfile();
 
-    const name = screen.getByLabelText("Name");
+    const name = screen.getByLabelText("Username");
     expect(name).toHaveValue("Ada");
     expect(name).toHaveAttribute("readonly");
-    expect(name).toHaveAccessibleDescription(
-      "Your name is your QuestBoard username and can't be changed."
-    );
+    expect(name).toHaveAccessibleDescription("Your username can't be changed.");
     await user.type(name, " L.");
     expect(name).toHaveValue("Ada");
+  });
+
+  it("lets a legacy user confirm first and last names without changing username", async () => {
+    const user = userEvent.setup();
+    const legacy = {
+      ...PROFILE,
+      name: "MayaChen",
+      firstName: null,
+      lastName: null,
+      displayName: "MayaChen",
+    };
+    updateUser.mockResolvedValue({
+      ...legacy,
+      firstName: "Maya",
+      lastName: "Chen",
+      displayName: "Maya Chen",
+    });
+    renderProfile({ profile: legacy });
+
+    expect(screen.getByText(/did not split your username/i)).toBeInTheDocument();
+    await user.clear(screen.getByLabelText("First name"));
+    await user.type(screen.getByLabelText("First name"), "Maya");
+    await user.clear(screen.getByLabelText("Last name"));
+    await user.type(screen.getByLabelText("Last name"), "Chen");
+    await save(user);
+
+    await waitFor(() =>
+      expect(updateUser).toHaveBeenCalledWith(
+        "7",
+        { first_name: "Maya", last_name: "Chen" },
+        "tok"
+      )
+    );
+    expect(updateUser.mock.calls[0][1]).not.toHaveProperty("name");
   });
 
   it("never sends the name in a profile update", async () => {

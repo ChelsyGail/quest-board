@@ -1,0 +1,193 @@
+RC migration validation 2026-11-29T21:05Z
+Backup: var/mysql-backups/20261129-220425-pre-0022-0023/
+
+=== apply_schema on questboard_rc_fresh ===
+Applying 0001_create_users_table.sql
+Applying 0002_add_admin_role_and_role_requests.sql
+Applying 0003_create_catalogue_items.sql
+Applying 0004_create_participations.sql
+Applying 0005_create_saved_events.sql
+Applying 0006_add_attendance_visibility.sql
+Applying 0007_create_quest_groups.sql
+Applying 0008_create_submissions.sql
+Applying 0009_create_submission_media.sql
+Applying 0010_add_proof_requirements.sql
+Applying 0011_index_pending_participations.sql
+Applying 0012_create_point_awards.sql
+Applying 0013_create_reviews.sql
+Applying 0014_unique_review_per_submission.sql
+Applying 0015_create_moderation_audit_log.sql
+Applying 0016_create_points_ledger.sql
+Applying 0017_create_badges.sql
+Applying 0018_create_rewards.sql
+Applying 0019_create_reward_claims.sql
+Applying 0020_unique_reward_claim.sql
+Applying 0021_create_discussions.sql
+Applying 0022_add_user_name_parts.sql
+Applying 0023_add_reward_collection_instructions.sql
+Schema is up to date on questboard_rc_fresh
+=== apply_schema on questboard_rc_fresh ===
+Skipping 0001_create_users_table.sql, already applied
+Skipping 0002_add_admin_role_and_role_requests.sql, already applied
+Skipping 0003_create_catalogue_items.sql, already applied
+Skipping 0004_create_participations.sql, already applied
+Skipping 0005_create_saved_events.sql, already applied
+Skipping 0006_add_attendance_visibility.sql, already applied
+Skipping 0007_create_quest_groups.sql, already applied
+Skipping 0008_create_submissions.sql, already applied
+Skipping 0009_create_submission_media.sql, already applied
+Skipping 0010_add_proof_requirements.sql, already applied
+Skipping 0011_index_pending_participations.sql, already applied
+Skipping 0012_create_point_awards.sql, already applied
+Skipping 0013_create_reviews.sql, already applied
+Skipping 0014_unique_review_per_submission.sql, already applied
+Skipping 0015_create_moderation_audit_log.sql, already applied
+Skipping 0016_create_points_ledger.sql, already applied
+Skipping 0017_create_badges.sql, already applied
+Skipping 0018_create_rewards.sql, already applied
+Skipping 0019_create_reward_claims.sql, already applied
+Skipping 0020_unique_reward_claim.sql, already applied
+Skipping 0021_create_discussions.sql, already applied
+Skipping 0022_add_user_name_parts.sql, already applied
+Skipping 0023_add_reward_collection_instructions.sql, already applied
+Schema is up to date on questboard_rc_fresh
+=== apply_schema on questboard_rc_upgrade ===
+Skipping 0001_create_users_table.sql, already applied
+Skipping 0002_add_admin_role_and_role_requests.sql, already applied
+Skipping 0003_create_catalogue_items.sql, already applied
+Skipping 0004_create_participations.sql, already applied
+Skipping 0005_create_saved_events.sql, already applied
+Skipping 0006_add_attendance_visibility.sql, already applied
+Skipping 0007_create_quest_groups.sql, already applied
+Skipping 0008_create_submissions.sql, already applied
+Skipping 0009_create_submission_media.sql, already applied
+Skipping 0010_add_proof_requirements.sql, already applied
+Skipping 0011_index_pending_participations.sql, already applied
+Skipping 0012_create_point_awards.sql, already applied
+Skipping 0013_create_reviews.sql, already applied
+Skipping 0014_unique_review_per_submission.sql, already applied
+Skipping 0015_create_moderation_audit_log.sql, already applied
+Skipping 0016_create_points_ledger.sql, already applied
+Skipping 0017_create_badges.sql, already applied
+Skipping 0018_create_rewards.sql, already applied
+Skipping 0019_create_reward_claims.sql, already applied
+Skipping 0020_unique_reward_claim.sql, already applied
+Skipping 0021_create_discussions.sql, already applied
+Applying 0022_add_user_name_parts.sql
+Applying 0023_add_reward_collection_instructions.sql
+Schema is up to date on questboard_rc_upgrade
+=== apply_schema on questboard_rc_upgrade ===
+Skipping 0001_create_users_table.sql, already applied
+Skipping 0002_add_admin_role_and_role_requests.sql, already applied
+Skipping 0003_create_catalogue_items.sql, already applied
+Skipping 0004_create_participations.sql, already applied
+Skipping 0005_create_saved_events.sql, already applied
+Skipping 0006_add_attendance_visibility.sql, already applied
+Skipping 0007_create_quest_groups.sql, already applied
+Skipping 0008_create_submissions.sql, already applied
+Skipping 0009_create_submission_media.sql, already applied
+Skipping 0010_add_proof_requirements.sql, already applied
+Skipping 0011_index_pending_participations.sql, already applied
+Skipping 0012_create_point_awards.sql, already applied
+Skipping 0013_create_reviews.sql, already applied
+Skipping 0014_unique_review_per_submission.sql, already applied
+Skipping 0015_create_moderation_audit_log.sql, already applied
+Skipping 0016_create_points_ledger.sql, already applied
+Skipping 0017_create_badges.sql, already applied
+Skipping 0018_create_rewards.sql, already applied
+Skipping 0019_create_reward_claims.sql, already applied
+Skipping 0020_unique_reward_claim.sql, already applied
+Skipping 0021_create_discussions.sql, already applied
+Skipping 0022_add_user_name_parts.sql, already applied
+Skipping 0023_add_reward_collection_instructions.sql, already applied
+Schema is up to date on questboard_rc_upgrade
+fresh_mig	COUNT(*)
+fresh_mig	23
+upgrade_mig	COUNT(*)
+upgrade_mig	23
+Field	Type	Null	Key	Default	Extra
+name	varchar(120)	NO	MUL	NULL
+first_name	varchar(120)	YES		NULL
+last_name	varchar(120)	YES		NULL
+Field	Type	Null	Key	Default	Extra
+name	varchar(120)	NO	MUL	NULL
+first_name	varchar(120)	YES		NULL
+last_name	varchar(120)	YES		NULL
+Field	Type	Null	Key	Default	Extra
+collection_instructions	text	YES		NULL
+user_id	name	first_name	last_name
+1	Maya Chen	NULL	NULL
+2	Jules Moreau	NULL	NULL
+3	Samira Haddad	NULL	NULL
+4	Alex Rivera	NULL	NULL
+5	Mohamed Taha Khorchani	NULL	NULL
+reward_id	name	instr_null
+1	Campus Café Voucher	1
+2	QuestBoard Sticker Pack	1
+3	Library Late Pass	1
+upgrade users before=10 after=10 names_unchanged=YES
+=== apply_schema on questboard_presentation ===
+Skipping 0001_create_users_table.sql, already applied
+Skipping 0002_add_admin_role_and_role_requests.sql, already applied
+Skipping 0003_create_catalogue_items.sql, already applied
+Skipping 0004_create_participations.sql, already applied
+Skipping 0005_create_saved_events.sql, already applied
+Skipping 0006_add_attendance_visibility.sql, already applied
+Skipping 0007_create_quest_groups.sql, already applied
+Skipping 0008_create_submissions.sql, already applied
+Skipping 0009_create_submission_media.sql, already applied
+Skipping 0010_add_proof_requirements.sql, already applied
+Skipping 0011_index_pending_participations.sql, already applied
+Skipping 0012_create_point_awards.sql, already applied
+Skipping 0013_create_reviews.sql, already applied
+Skipping 0014_unique_review_per_submission.sql, already applied
+Skipping 0015_create_moderation_audit_log.sql, already applied
+Skipping 0016_create_points_ledger.sql, already applied
+Skipping 0017_create_badges.sql, already applied
+Skipping 0018_create_rewards.sql, already applied
+Skipping 0019_create_reward_claims.sql, already applied
+Skipping 0020_unique_reward_claim.sql, already applied
+Skipping 0021_create_discussions.sql, already applied
+Applying 0022_add_user_name_parts.sql
+Applying 0023_add_reward_collection_instructions.sql
+Schema is up to date on questboard_presentation
+=== apply_schema on questboard_presentation ===
+Skipping 0001_create_users_table.sql, already applied
+Skipping 0002_add_admin_role_and_role_requests.sql, already applied
+Skipping 0003_create_catalogue_items.sql, already applied
+Skipping 0004_create_participations.sql, already applied
+Skipping 0005_create_saved_events.sql, already applied
+Skipping 0006_add_attendance_visibility.sql, already applied
+Skipping 0007_create_quest_groups.sql, already applied
+Skipping 0008_create_submissions.sql, already applied
+Skipping 0009_create_submission_media.sql, already applied
+Skipping 0010_add_proof_requirements.sql, already applied
+Skipping 0011_index_pending_participations.sql, already applied
+Skipping 0012_create_point_awards.sql, already applied
+Skipping 0013_create_reviews.sql, already applied
+Skipping 0014_unique_review_per_submission.sql, already applied
+Skipping 0015_create_moderation_audit_log.sql, already applied
+Skipping 0016_create_points_ledger.sql, already applied
+Skipping 0017_create_badges.sql, already applied
+Skipping 0018_create_rewards.sql, already applied
+Skipping 0019_create_reward_claims.sql, already applied
+Skipping 0020_unique_reward_claim.sql, already applied
+Skipping 0021_create_discussions.sql, already applied
+Skipping 0022_add_user_name_parts.sql, already applied
+Skipping 0023_add_reward_collection_instructions.sql, already applied
+Schema is up to date on questboard_presentation
+presentation_mig
+23
+Field	Type	Null	Key	Default	Extra
+name	varchar(120)	NO	MUL	NULL
+first_name	varchar(120)	YES		NULL
+last_name	varchar(120)	YES		NULL
+Field	Type	Null	Key	Default	Extra
+collection_instructions	text	YES		NULL
+user_id	name	first_name	last_name
+1	Maya Chen	NULL	NULL
+2	Jules Moreau	NULL	NULL
+3	Samira Haddad	NULL	NULL
+4	Alex Rivera	NULL	NULL
+5	Mohamed Taha Khorchani	NULL	NULL
+presentation users 10->10 rewards 3->3

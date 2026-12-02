@@ -167,10 +167,12 @@ export async function demoCreateReward(fields, ownerId) {
   if (!description) return fail("Add a description.", 422, "validation_error");
   if (!Number.isInteger(cost) || cost < 1) return fail("Cost must be a whole number of points.", 422, "validation_error");
   const store = readStore();
+  const collectionInstructions = (fields.collectionInstructions || "").trim() || null;
   const reward = {
     id: `r${store.nextRewardId++}`,
     title,
     description,
+    collectionInstructions,
     costPoints: cost,
     requirements: requirements || "No extra requirements.",
     ownerId: String(ownerId),

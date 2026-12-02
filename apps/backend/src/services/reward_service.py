@@ -1,4 +1,5 @@
 """Rewards (C3 Recognition): what organizers offer and who may claim it."""
+
 from __future__ import annotations
 
 import logging
@@ -67,6 +68,7 @@ class RewardRecord:
     owner_id: int
     name: str
     description: str | None
+    collection_instructions: str | None
     rule: Rule
     point_cost: int
     created_at: datetime
@@ -82,6 +84,8 @@ class ClaimRecord:
     claimed_at: datetime
     available_points: int | None = None
     claimant_name: str | None = None
+    reward_name: str | None = None
+    collection_instructions: str | None = None
 
 
 @dataclass(frozen=True)
@@ -111,8 +115,9 @@ class RewardPage:
 
 
 SELECT_REWARD_COLUMNS = """
-    SELECT reward_id, owner_id, name, description, rule_type, rule_threshold,
-           rule_category, rule_item_id, point_cost, created_at, updated_at
+    SELECT reward_id, owner_id, name, description, collection_instructions,
+           rule_type, rule_threshold, rule_category, rule_item_id, point_cost,
+           created_at, updated_at
     FROM rewards
 """
 
@@ -132,6 +137,7 @@ def reward_record_from_row(row) -> RewardRecord:
         owner_id=row.owner_id,
         name=row.name,
         description=row.description,
+        collection_instructions=row.collection_instructions,
         rule=Rule(
             type=RuleType(row.rule_type),
             threshold=row.rule_threshold,
@@ -189,20 +195,21 @@ class RewardService:
         with self.engine.begin() as connection:
             _check_rule_quest(connection, rule, owner_id)
             result = connection.execute(
-                text(
-                    """
+                text("""
                     INSERT INTO rewards
-                        (owner_id, name, description, rule_type, rule_threshold,
-                         rule_category, rule_item_id, point_cost)
+                        (owner_id, name, description, collection_instructions,
+                         rule_type, rule_threshold, rule_category, rule_item_id,
+                         point_cost)
                     VALUES
-                        (:owner_id, :name, :description, :rule_type, :rule_threshold,
-                         :rule_category, :rule_item_id, :point_cost)
-                    """
-                ),
+                        (:owner_id, :name, :description, :collection_instructions,
+                         :rule_type, :rule_threshold, :rule_category, :rule_item_id,
+                         :point_cost)
+                    """),
                 {
                     "owner_id": owner_id,
                     "name": reward.name,
                     "description": reward.description,
+                    "collection_instructions": reward.collection_instructions,
                     "point_cost": reward.point_cost,
                     **_rule_columns(rule),
                 },
@@ -329,12 +336,10 @@ class RewardService:
 
             try:
                 claim_id = connection.execute(
-                    text(
-                        """
+                    text("""
                         INSERT INTO reward_claims (reward_id, user_id, points_spent)
                         VALUES (:reward_id, :user_id, :points_spent)
-                        """
-                    ),
+                        """),
                     {
                         "reward_id": reward_id,
                         "user_id": user_id,
@@ -346,13 +351,11 @@ class RewardService:
                 raise RewardAlreadyClaimedError from error
             if reward.point_cost > 0:
                 connection.execute(
-                    text(
-                        """
+                    text("""
                         INSERT INTO points_ledger
                             (user_id, amount, reason, reward_claim_id)
                         VALUES (:user_id, :amount, 'reward_claim', :claim_id)
-                        """
-                    ),
+                        """),
                     {
                         "user_id": user_id,
                         "amount": reward.point_cost,
@@ -374,11 +377,18 @@ class RewardService:
                 "points_spent": reward.point_cost,
             },
         )
-        return to_claim(claim_row, available)
+        return to_claim(
+            claim_row,
+            available,
+            reward_name=reward.name,
+            collection_instructions=reward.collection_instructions,
+        )
 
     def list_claims(self, reward_id: int, actor_id: int) -> list[ClaimRecord]:
         """BE-63: who claimed this reward and when, oldest first, so the
         organizer can fulfil claims in order. Only the reward's owner."""
+        from utilities.display_name import user_display_name_sql
+
         with self.engine.connect() as connection:
             owner_id = connection.execute(
                 text("SELECT owner_id FROM rewards WHERE reward_id = :reward_id"),
@@ -393,15 +403,13 @@ class RewardService:
                 )
                 raise RewardOwnershipError
             rows = connection.execute(
-                text(
-                    """
-                    SELECT c.*, u.name AS claimant_name
+                text(f"""
+                    SELECT c.*, {user_display_name_sql("u")} AS claimant_name
                     FROM reward_claims AS c
                     JOIN users AS u ON u.user_id = c.user_id
                     WHERE c.reward_id = :reward_id
                     ORDER BY c.created_at, c.reward_claim_id
-                    """
-                ),
+                    """),
                 {"reward_id": reward_id},
             ).all()
         return [to_claim(row, claimant_name=row.claimant_name) for row in rows]
@@ -416,6 +424,10 @@ class RewardService:
             changes["name"] = update.name
         if update.description is not None:
             changes["description"] = update.description
+        if "collection_instructions" in update.model_fields_set:
+            # Empty string clears; store NULL so clients see "not provided".
+            raw = update.collection_instructions
+            changes["collection_instructions"] = raw if raw else None
         if update.point_cost is not None:
             changes["point_cost"] = update.point_cost
         rule = to_rule(update.eligibility) if update.eligibility else None
@@ -483,7 +495,12 @@ def _has_claimed(connection, user_id: int, reward_id: int) -> bool:
 
 
 def to_claim(
-    row, available_points: int | None = None, claimant_name: str | None = None
+    row,
+    available_points: int | None = None,
+    claimant_name: str | None = None,
+    *,
+    reward_name: str | None = None,
+    collection_instructions: str | None = None,
 ) -> ClaimRecord:
     return ClaimRecord(
         reward_claim_id=row.reward_claim_id,
@@ -493,6 +510,8 @@ def to_claim(
         claimed_at=from_utc_naive(row.created_at),
         available_points=available_points,
         claimant_name=claimant_name,
+        reward_name=reward_name,
+        collection_instructions=collection_instructions,
     )
 
 

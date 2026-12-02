@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  collectionInstructionsText,
   eligibilityLabel,
   getRewardsClient,
   REWARD_RULE_TYPES,
@@ -120,6 +121,7 @@ function RewardsPage({ session, onSessionExpired }) {
   const [error, setError] = useState("");
   const [claimingId, setClaimingId] = useState(null);
   const [notice, setNotice] = useState("");
+  const [lastClaim, setLastClaim] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [pageMeta, setPageMeta] = useState({ number: 1, size: 20, totalItems: 0, totalPages: 1 });
@@ -207,16 +209,30 @@ function RewardsPage({ session, onSessionExpired }) {
     const userId = session.userId;
     setClaimingId(rewardId);
     setNotice("");
+    setLastClaim(null);
     setError("");
     try {
       const result = await client.claimReward(rewardId);
       if (userId !== session.userId) return;
+      const claimedTitle =
+        result.reward?.title ||
+        result.claim?.rewardName ||
+        reward?.title ||
+        "reward";
+      const instructions = collectionInstructionsText(
+        result.reward?.collectionInstructions ??
+          result.claim?.collectionInstructions ??
+          reward?.collectionInstructions
+      );
+      setLastClaim({
+        title: claimedTitle,
+        status: "Claimed",
+        instructions,
+      });
+      setNotice(`Claimed “${claimedTitle}”. Your spendable balance was updated.`);
       setAchievements(result.achievements);
       // Prefer reloaded catalogue over interpreting the claim resource as a reward.
       await reload({ soft: true });
-      setNotice(
-        `Claimed “${result.reward?.title || reward?.title || "reward"}”. Your spendable balance was updated.`
-      );
     } catch (err) {
       if (userId !== session.userId) return;
       if (err.status === 401) {
@@ -273,6 +289,14 @@ function RewardsPage({ session, onSessionExpired }) {
               {notice}
             </p>
           )}
+          {lastClaim && (
+            <div className="claim-confirmation notice" role="status" aria-live="polite">
+              <p>
+                <strong>{lastClaim.title}</strong> · {lastClaim.status}
+              </p>
+              <p className="small">{lastClaim.instructions}</p>
+            </div>
+          )}
           {error && (
             <p className="form-error form-error-left" role="alert">
               {error}
@@ -299,11 +323,20 @@ function RewardsPage({ session, onSessionExpired }) {
                           {eligibilityLabel(reward.eligibility)}
                         </span>
                       </p>
+                      {reward.claimed && (
+                        <p className="muted small claim-instructions">
+                          {collectionInstructionsText(reward.collectionInstructions)}
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"
                       className="button button-small"
-                      disabled={reward.eligibility !== "eligible" || claimingId === reward.id}
+                      disabled={
+                        reward.eligibility !== "eligible" ||
+                        Boolean(claimingId) ||
+                        reward.claimed
+                      }
                       onClick={() => claim(reward.id)}
                     >
                       {claimingId === reward.id
@@ -358,6 +391,7 @@ export function OrganizerRewards({ session, onSessionExpired }) {
   const [form, setForm] = useState({
     title: "",
     description: "",
+    collectionInstructions: "",
     costPoints: "20",
     ruleType: "approved_quests",
     threshold: "1",
@@ -430,6 +464,7 @@ export function OrganizerRewards({ session, onSessionExpired }) {
         name: form.title,
         title: form.title,
         description: form.description,
+        collectionInstructions: form.collectionInstructions.trim() || null,
         pointCost: Number(form.costPoints),
         costPoints: Number(form.costPoints),
         ruleType: form.ruleType,
@@ -443,6 +478,7 @@ export function OrganizerRewards({ session, onSessionExpired }) {
       setForm({
         title: "",
         description: "",
+        collectionInstructions: "",
         costPoints: "20",
         ruleType: "approved_quests",
         threshold: "1",
@@ -516,6 +552,18 @@ export function OrganizerRewards({ session, onSessionExpired }) {
             onChange={(event) => setForm({ ...form, description: event.target.value })}
             rows={3}
             disabled={saving}
+          />
+        </label>
+        <label className="field">
+          <span>Collection instructions (optional)</span>
+          <textarea
+            value={form.collectionInstructions}
+            onChange={(event) =>
+              setForm({ ...form, collectionInstructions: event.target.value })
+            }
+            rows={2}
+            disabled={saving}
+            placeholder="How students should collect or redeem this reward after claiming"
           />
         </label>
         <label className="field">
